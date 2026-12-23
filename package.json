@@ -1,0 +1,26 @@
+{
+  "name": "krikbuzz-live",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-time AI-powered cricket match centre with horizontal WS scaling",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @krikbuzz/api dev",
+    "dev:web": "pnpm --filter @krikbuzz/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test:unit": "vitest run tests/unit",
+    "test:contract": "vitest run tests/contract",
+    "test": "pnpm test:unit",
+    "db:migrate": "pnpm --filter @krikbuzz/api db:migrate",
+    "db:seed": "pnpm --filter @krikbuzz/api db:seed"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
