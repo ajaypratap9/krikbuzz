@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="logo-bg" x1="20" y1="16" x2="236" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131B2E"/>
+      <stop offset="100%" stop-color="#070A11"/>
+    </linearGradient>
+    <linearGradient id="logo-ring" x1="56" y1="56" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="logo-pulse" x1="60" y1="128" x2="196" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#logo-bg)" stroke="#1E293B" stroke-width="4"/>
+  <circle cx="128" cy="128" r="74" stroke="url(#logo-ring)" stroke-width="10"/>
+  <path d="M74 92C96 108 96 148 74 164" stroke="#34D399" stroke-width="6" stroke-linecap="round" stroke-dasharray="9 11" opacity="0.72"/>
+  <path d="M182 92C160 108 160 148 182 164" stroke="#34D399" stroke-width="6" stroke-linecap="round" stroke-dasharray="9 11" opacity="0.72"/>
+  <path d="M62 132H96L113 91L138 166L156 120L169 132H196" stroke="url(#logo-pulse)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="196" cy="64" r="12" fill="#10B981"/>
+  <circle cx="196" cy="64" r="22" stroke="#10B981" stroke-width="4" opacity="0.4"/>
+</svg>
