@@ -19,8 +19,10 @@
     "db:seed": "pnpm --filter @krikbuzz/api db:seed"
   },
   "devDependencies": {
+    "@types/ws": "^8.18.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "ws": "^8.23.4"
   }
 }
