@@ -5,9 +5,18 @@ import { ZodError } from 'zod';
 import { env } from './config/env.js';
 import { checkDbHealth } from './db/index.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { chatRoutes } from './modules/chat/chat.routes.js';
+import { matchesRoutes } from './modules/matches/matches.routes.js';
+import { predictionsRoutes } from './modules/predictions/predictions.routes.js';
+import { realDataRoutes } from './modules/real-data/real-data.routes.js';
+import { checkRedisHealth } from './redis/client.js';
 import { AppError } from './utils/errors.js';
 
-export async function buildApp(): Promise<FastifyInstance> {
+export interface AppBuildOptions {
+  getHubStats?: () => { instanceId: string; totalConnections: number; rooms: Record<string, number> };
+}
+
+export async function buildApp(options: AppBuildOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: env.NODE_ENV !== 'test',
     trustProxy: true,
@@ -52,16 +61,22 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   app.get('/api/health', async (_request, reply) => {
-    const dbOk = await checkDbHealth();
+    const [dbOk, redisOk] = await Promise.all([checkDbHealth(), checkRedisHealth()]);
     return reply.code(200).send({
       status: 'ok',
       instanceId: env.INSTANCE_ID,
       db: dbOk ? 'ok' : 'degraded',
+      redis: redisOk ? 'ok' : 'degraded',
+      ws: options.getHubStats ? options.getHubStats() : undefined,
       timestamp: new Date().toISOString(),
     });
   });
 
   await app.register(authRoutes);
+  await app.register(matchesRoutes);
+  await app.register(predictionsRoutes);
+  await app.register(chatRoutes);
+  await app.register(realDataRoutes);
 
   return app;
 }
