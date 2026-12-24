@@ -185,6 +185,9 @@ importers:
 
   .:
     devDependencies:
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
       tsx:
         specifier: ^4.19.2
         version: 4.23.16
@@ -194,6 +197,9 @@ importers:
       vitest:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.8)
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
 
   apps/api:
     dependencies:
