@@ -259,7 +259,12 @@ export async function getRealCricketMatchDetail(matchId: string): Promise<{
           : null;
       const scorecard =
         scorecardRes.status === 'fulfilled'
-          ? { available: scorecardRes.value.meta.available, ...scorecardRes.value.data }
+          ? {
+              available:
+                (scorecardRes.value.meta as { available?: boolean }).available ??
+                (scorecardRes.value.data?.innings?.length ?? 0) > 0,
+              ...scorecardRes.value.data,
+            }
           : { available: false, innings: [] };
       const h2h = h2hRes.status === 'fulfilled' ? ((h2hRes.value.data as unknown[]) ?? []) : [];
       const weather = weatherRes.status === 'fulfilled' ? (weatherRes.value.data ?? null) : null;
