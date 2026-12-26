@@ -3,6 +3,10 @@ import { env } from './config/env.js';
 import { pool } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { seedUsers } from './db/seed.js';
+import {
+  generateInningsSummary,
+  processBallCommittedSideEffects,
+} from './modules/ai/ai.service.js';
 import { getRecentChatMessages } from './modules/chat/chat.routes.js';
 import {
   ensureDemoMatchExists,
@@ -10,10 +14,22 @@ import {
   getMatchDetail,
   getMatchLeaderboard,
   matchExists,
+  registerMatchLifecycleHooks,
 } from './modules/matches/matches.service.js';
 import { DemoSimulatorLoop } from './modules/matches/simulator.js';
 import { WsHub } from './realtime/ws-hub.js';
 import { closeRedis } from './redis/client.js';
+
+export function wireMatchLifecycleHooks(): void {
+  registerMatchLifecycleHooks({
+    onBallCommitted: (ball) => {
+      void processBallCommittedSideEffects(ball);
+    },
+    onInningsEnded: (matchId, cycle, innings) => {
+      void generateInningsSummary(matchId, cycle, innings);
+    },
+  });
+}
 
 export function createConfiguredWsHub(): WsHub {
   return new WsHub({
@@ -49,6 +65,7 @@ async function main(): Promise<void> {
   await runMigrations();
   await seedUsers();
   await ensureDemoMatchExists();
+  wireMatchLifecycleHooks();
 
   const wsHub = createConfiguredWsHub();
   const app = await buildApp({
