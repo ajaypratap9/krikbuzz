@@ -4,10 +4,12 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { env } from './config/env.js';
 import { checkDbHealth } from './db/index.js';
+import { aiRoutes } from './modules/ai/ai.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { chatRoutes } from './modules/chat/chat.routes.js';
 import { matchesRoutes } from './modules/matches/matches.routes.js';
 import { predictionsRoutes } from './modules/predictions/predictions.routes.js';
+import { pushRoutes } from './modules/push/push.routes.js';
 import { realDataRoutes } from './modules/real-data/real-data.routes.js';
 import { checkRedisHealth } from './redis/client.js';
 import { AppError } from './utils/errors.js';
@@ -76,6 +78,8 @@ export async function buildApp(options: AppBuildOptions = {}): Promise<FastifyIn
   await app.register(matchesRoutes);
   await app.register(predictionsRoutes);
   await app.register(chatRoutes);
+  await app.register(aiRoutes);
+  await app.register(pushRoutes);
   await app.register(realDataRoutes);
 
   return app;

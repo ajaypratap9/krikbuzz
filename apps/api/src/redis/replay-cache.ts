@@ -38,6 +38,8 @@ export async function pushBallToReplayCache(matchId: string, ball: BallEvent): P
     meta.maxSeq = Math.max(meta.maxSeq, ball.seq);
   }
 
+  // Replace any existing entry for this seq (e.g., when async AI commentary enriches it)
+  await redis.zremrangebyscore(zk, ball.seq, ball.seq);
   await redis.zadd(zk, ball.seq, JSON.stringify(ball));
   const count = await redis.zcard(zk);
   if (count > MAX_CACHED_BALLS) {
