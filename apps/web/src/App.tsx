@@ -65,7 +65,7 @@ export function App() {
   const live = useMatchSocket(matchId);
   const matchTitle = live.match?.id === matchId ? live.match.title : matchId;
   const { pushEnabled, pushBusy, handleTogglePush, notice, dismissNotice } =
-    useWicketAlerts(matchId, matchTitle, token);
+    useWicketAlerts(matchId, matchTitle, token, live.latestBall);
 
   useEffect(() => {
     const url = new URL(window.location.href);

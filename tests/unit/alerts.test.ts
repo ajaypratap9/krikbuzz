@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { changeAlerts, readAlertMatch } from '../../apps/web/src/hooks/useWicketAlerts.js';
+import {
+  changeAlerts,
+  readAlertMatch,
+  showLocalWicketNotification,
+} from '../../apps/web/src/hooks/useWicketAlerts.js';
 import { api } from '../../apps/web/src/lib/api.js';
 
 vi.mock('../../apps/web/src/lib/api.js', () => ({
@@ -71,5 +75,24 @@ describe('Match wicket alerts', () => {
     await changeAlerts('demo', null, false);
     expect(sub.unsubscribe).toHaveBeenCalledOnce();
     expect(manager.subscribe).toHaveBeenCalledOnce();
+  });
+  it('shows local wicket notifications via service worker and falls back cleanly', async () => {
+    const showNotification = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { serviceWorker: { ready: Promise.resolve({ pushManager: manager, showNotification }) } });
+    await showLocalWicketNotification({
+      matchId: 'demo',
+      cycle: 1,
+      seq: 7,
+      isWicket: true,
+      batsmanName: 'Virat Kohli',
+      dismissedBatterName: 'Virat Kohli',
+      dismissalText: 'b Bumrah',
+      scoreboard: {
+        activeSummary: { battingTeamShort: 'RCB', runs: 42, wickets: 2, overs: '5.3' },
+      },
+    } as never);
+    expect(showNotification).toHaveBeenCalledOnce();
+    expect(showNotification.mock.calls[0]?.[0]).toContain('WICKET! Virat Kohli OUT');
+    expect(showNotification.mock.calls[0]?.[1]?.body).toContain('RCB 42/2 (5.3 ov)');
   });
 });

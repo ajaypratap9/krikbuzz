@@ -125,4 +125,23 @@ describe('Cricket assistant', () => {
       'Titans vs Challengers',
     );
   });
+  it('falls back automatically when a configured model returns 404 model_not_found', async () => {
+    network.mockResolvedValueOnce(
+      Response.json(
+        { error: { code: 'model_not_found', message: 'deprecated model' } },
+        { status: 404 },
+      ),
+    );
+    reply('cricket', 'A yorker pitches right at the batter feet.');
+    const result = await answerCricketQuestion(match, [], 'What is a yorker?');
+    expect(result.source).toBe('groq-cricket');
+    expect(network).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(network.mock.calls[1]![1].body).model).toBe('qwen/qwen3.8-27b');
+
+    // Subsequent calls skip the dead model directly.
+    reply('cricket', 'A bouncer is pitched short.');
+    await answerCricketQuestion(match, [], 'What is a bouncer?');
+    expect(network).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(network.mock.calls[2]![1].body).model).toBe('qwen/qwen3.8-27b');
+  });
 });

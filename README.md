@@ -35,7 +35,7 @@ Scores update over WebSocket, so there is no need to refresh the page. If the co
 | Backend | Node.js, Fastify 5, native `ws` WebSocket hub |
 | Database | PostgreSQL with Drizzle ORM |
 | Cache / messaging | Redis (Pub/Sub, replay buffer, rate limits, leader lock) |
-| AI | Groq API (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`) |
+| AI | Groq API (`qwen/qwen3.8-27b`) |
 | Validation | Zod |
 | Package manager | pnpm (workspace / monorepo) |
 | Deployment | Docker, Nginx, Render |

@@ -1,5 +1,27 @@
+import type { BallEvent } from '@krikbuzz/shared';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
+
+const LOCAL_ALERT_KEY = 'krikbuzz_local_wicket_match_v1';
+
+function readLocalAlertMatch(): string | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    return localStorage.getItem(LOCAL_ALERT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalAlertMatch(matchId: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (matchId) localStorage.setItem(LOCAL_ALERT_KEY, matchId);
+    else localStorage.removeItem(LOCAL_ALERT_KEY);
+  } catch {
+    // Ignore storage errors (private mode / quota)
+  }
+}
 
 function decodeKey(value: string) {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -42,12 +64,44 @@ export async function readAlertMatch() {
   if (unavailable() || Notification.permission !== 'granted') return null;
   const sub = await (await getManager()).getSubscription();
   const auth = sub?.toJSON().keys?.auth;
-  if (!sub || !auth) return null;
+  if (!sub || !auth) return readLocalAlertMatch();
   const [{ publicKey }, status] = await Promise.all([
     api.pushVapidKey(),
     api.pushStatus(sub.endpoint, auth),
   ]);
-  return compatible(sub, decodeKey(publicKey)) ? status.matchId : null;
+  return compatible(sub, decodeKey(publicKey)) ? status.matchId : readLocalAlertMatch();
+}
+
+export async function showLocalWicketNotification(ball: BallEvent): Promise<void> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  const active = ball.scoreboard.activeSummary;
+  const title = `WICKET! ${ball.dismissedBatterName ?? ball.batsmanName} OUT`;
+  const options: NotificationOptions & { renotify?: boolean } = {
+    body: `${ball.dismissalText ?? 'Wicket!'} • ${active.battingTeamShort} ${active.runs}/${active.wickets} (${active.overs} ov)`,
+    icon: '/brand/icon-192.png',
+    badge: '/favicon.svg',
+    tag: `krikbuzz-wicket-${ball.matchId}-${ball.cycle}-${ball.seq}`,
+    renotify: true,
+    data: { matchId: ball.matchId },
+  };
+
+  try {
+    const registration = await navigator.serviceWorker?.ready;
+    if (registration?.showNotification) {
+      await registration.showNotification(title, options);
+      return;
+    }
+  } catch {
+    // Fall back to direct window Notification
+  }
+
+  try {
+    new Notification(title, options);
+  } catch {
+    // Ignore if blocked by OS/browser focus rules
+  }
 }
 
 export async function changeAlerts(matchId: string, token: string | null, disable: boolean) {
@@ -66,6 +120,7 @@ export async function changeAlerts(matchId: string, token: string | null, disabl
   const manager = await getManager();
   let sub = await manager.getSubscription();
   if (disable) {
+    writeLocalAlertMatch(null);
     if (sub) {
       await api.pushUnsubscribe(sub.endpoint);
       await sub.unsubscribe();
@@ -82,6 +137,7 @@ export async function changeAlerts(matchId: string, token: string | null, disabl
   try {
     // A browser endpoint follows one match. Rebind it on a match switch.
     await api.pushSubscribe(matchId, active.toJSON(), token);
+    writeLocalAlertMatch(null);
   } catch (error) {
     if (!sub) await active.unsubscribe().catch(() => false);
     throw error;
@@ -89,12 +145,19 @@ export async function changeAlerts(matchId: string, token: string | null, disabl
   return null;
 }
 
-export function useWicketAlerts(matchId: string, title: string, token: string | null) {
+export function useWicketAlerts(
+  matchId: string,
+  title: string,
+  token: string | null,
+  latestBall?: BallEvent | null,
+) {
   const [followed, setFollowed] = useState<string | null>(null);
+  const [localFallback, setLocalFallback] = useState<boolean>(() => Boolean(readLocalAlertMatch()));
   const [pushBusy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const revision = useRef(0);
   const changing = useRef(false);
+  const notifiedBallKey = useRef<string>('');
   const pushEnabled = followed === matchId;
 
   useEffect(() => {
@@ -103,7 +166,10 @@ export function useWicketAlerts(matchId: string, title: string, token: string | 
       const current = ++revision.current;
       void readAlertMatch()
         .then((id) => {
-          if (current === revision.current) setFollowed(id);
+          if (current === revision.current) {
+            setFollowed(id);
+            setLocalFallback(Boolean(id && readLocalAlertMatch() === id));
+          }
         })
         .catch(() => {
           if (current === revision.current) setFollowed(null);
@@ -116,6 +182,15 @@ export function useWicketAlerts(matchId: string, title: string, token: string | 
       window.removeEventListener('focus', refresh);
     };
   }, []);
+
+  useEffect(() => {
+    if (!localFallback || followed !== matchId || !latestBall?.isWicket) return;
+    if (latestBall.matchId !== matchId) return;
+    const key = `${latestBall.matchId}:${latestBall.cycle}:${latestBall.seq}`;
+    if (notifiedBallKey.current === key) return;
+    notifiedBallKey.current = key;
+    void showLocalWicketNotification(latestBall);
+  }, [localFallback, followed, matchId, latestBall]);
 
   useEffect(() => {
     if (!notice) return;
@@ -135,16 +210,43 @@ export function useWicketAlerts(matchId: string, title: string, token: string | 
         setNotice(issue);
         return;
       }
+      setLocalFallback(false);
       setFollowed(pushEnabled ? null : matchId);
       setNotice(pushEnabled ? 'Wicket alerts turned off.' : 'Wicket alerts on for ' + title + '.');
     } catch (error) {
-      setNotice(
+      const isPushServiceError =
         error instanceof DOMException &&
-          ['AbortError', 'NotAllowedError', 'NotSupportedError'].includes(error.name)
-          ? 'Push registration failed. Check browser push services and notification permissions, then retry.'
-          : 'Could not update alerts. Check your connection and try again.',
-      );
-      setFollowed(await readAlertMatch().catch(() => null));
+        (error.name === 'AbortError' || error.name === 'NotSupportedError');
+      if (
+        !pushEnabled &&
+        isPushServiceError &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
+        writeLocalAlertMatch(matchId);
+        setLocalFallback(true);
+        setFollowed(matchId);
+        setNotice(
+          'Background push service is unavailable in this browser (e.g. Brave requires "Use Google services for push messaging"). Live wicket alerts are ON for ' +
+            title +
+            ' while this tab is open.',
+        );
+      } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        setNotice(
+          'Notifications are blocked by browser or system settings. Allow notifications for this site and retry.',
+        );
+        setFollowed(await readAlertMatch().catch(() => null));
+      } else if (isPushServiceError) {
+        setNotice(
+          'Push registration failed (' +
+            error.name +
+            '). Check browser push services (in Brave, enable "Use Google services for push messaging") and notification permissions, then retry.',
+        );
+        setFollowed(await readAlertMatch().catch(() => null));
+      } else {
+        setNotice('Could not update alerts. Check your connection and try again.');
+        setFollowed(await readAlertMatch().catch(() => null));
+      }
     } finally {
       changing.current = false;
       setBusy(false);

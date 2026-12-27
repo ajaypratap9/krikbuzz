@@ -14,6 +14,9 @@ const interactive: CircuitState = { consecutiveFailures: 0, openUntilMs: 0 };
 
 const FAILURE_THRESHOLD = 3;
 const CIRCUIT_OPEN_MS = 30_000;
+const MODEL_NOT_FOUND_TTL_MS = 10 * 60_000;
+const FALLBACK_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'] as const;
+const unavailableModels = new Map<string, number>();
 
 export function isGroqConfigured(): boolean {
   return Boolean(
@@ -45,47 +48,84 @@ export async function callGroqChat(opts: GroqCallOptions): Promise<string | null
     return null;
   }
 
-  try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: opts.model,
-        temperature: opts.temperature ?? 0.2,
-        max_tokens: opts.maxTokens ?? 220,
-        ...(opts.jsonMode ? { response_format: { type: 'json_object' } } : {}),
-        messages: [
-          { role: 'system', content: opts.systemPrompt },
-          { role: 'user', content: opts.userPrompt },
-        ],
-      }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 2500),
-    });
-
-    if (!response.ok) {
-      recordFailure(circuit);
-      if (opts.interactive) console.warn('Groq Ask request failed', response.status);
-      return null;
-    }
-
-    const data = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = data.choices?.[0]?.message?.content?.trim() ?? null;
-    if (!content) {
-      recordFailure(circuit);
-      return null;
-    }
-
-    circuit.consecutiveFailures = 0;
-    return content;
-  } catch {
-    recordFailure(circuit);
-    return null;
+  const now = Date.now();
+  const candidates = Array.from(new Set([opts.model, ...FALLBACK_MODELS])).filter(
+    (model) => (unavailableModels.get(model) ?? 0) <= now,
+  );
+  if (candidates.length === 0) {
+    candidates.push(FALLBACK_MODELS[0]);
   }
+
+  const deadline = now + (opts.timeoutMs ?? 2500);
+
+  for (const model of candidates) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 100) {
+      recordFailure(circuit);
+      return null;
+    }
+
+    try {
+      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.GROQ_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: opts.temperature ?? 0.2,
+          max_tokens: opts.maxTokens ?? 220,
+          ...(opts.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+          messages: [
+            { role: 'system', content: opts.systemPrompt },
+            { role: 'user', content: opts.userPrompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(remainingMs),
+      });
+
+      if (!response.ok) {
+        let errorCode: string | undefined;
+        try {
+          const errBody = (await response.json()) as { error?: { code?: string } };
+          errorCode = errBody.error?.code;
+        } catch {
+          // Ignore non-JSON error responses
+        }
+
+        if (response.status === 404 || errorCode === 'model_not_found') {
+          unavailableModels.set(model, Date.now() + MODEL_NOT_FOUND_TTL_MS);
+          console.warn('Groq model unavailable, trying fallback', model, response.status, errorCode ?? '');
+          continue;
+        }
+
+        recordFailure(circuit);
+        if (opts.interactive) {
+          console.warn('Groq Ask request failed', response.status, model, errorCode ?? '');
+        }
+        return null;
+      }
+
+      const data = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = data.choices?.[0]?.message?.content?.trim() ?? null;
+      if (!content) {
+        recordFailure(circuit);
+        return null;
+      }
+
+      circuit.consecutiveFailures = 0;
+      return content;
+    } catch {
+      recordFailure(circuit);
+      return null;
+    }
+  }
+
+  recordFailure(circuit);
+  return null;
 }
 
 function recordFailure(circuit: CircuitState): void {
@@ -100,4 +140,5 @@ export function resetGroqCircuitForTest(): void {
     circuit.consecutiveFailures = 0;
     circuit.openUntilMs = 0;
   }
+  unavailableModels.clear();
 }

@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { callGroqChat } from '../ai/groq-client.js';
 
 export interface ModerationResult {
   allowed: boolean;
@@ -50,46 +51,24 @@ export async function moderateChatMessage(text: string): Promise<ModerationResul
   }
 
   // Tier 2 (Groq fast classifier when configured)
-  if (!env.GROQ_API_KEY || env.GROQ_API_KEY.includes('your_groq_api_key')) {
+  const content = await callGroqChat({
+    model: env.GROQ_MODEL_FAST,
+    temperature: 0,
+    maxTokens: 80,
+    timeoutMs: 1500,
+    jsonMode: true,
+    systemPrompt:
+      'You moderate live cricket fan chat. Respond strictly as JSON {"allowed": boolean, "reason": string}. ' +
+      'ALLOW passionate cricket banter and sports metaphors ("killed that ball", "deadly yorker", "bowler got destroyed", "smashed", "unlucky!"). ' +
+      'BLOCK (allowed=false) personal insults, slurs, profanity, harassment, threats, sexual abuse, or betting/phishing spam.',
+    userPrompt: text,
+  });
+
+  if (!content) {
     return tier1;
   }
 
   try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: env.GROQ_MODEL_FAST,
-        temperature: 0,
-        max_tokens: 80,
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You moderate live cricket fan chat. Respond strictly as JSON {"allowed": boolean, "reason": string}. ' +
-              'ALLOW passionate cricket banter and sports metaphors ("killed that ball", "deadly yorker", "bowler got destroyed", "smashed", "unlucky!"). ' +
-              'BLOCK (allowed=false) personal insults, slurs, profanity, harassment, threats, sexual abuse, or betting/phishing spam.',
-          },
-          { role: 'user', content: text },
-        ],
-      }),
-      signal: AbortSignal.timeout(1500),
-    });
-
-    if (!response.ok) {
-      return tier1;
-    }
-
-    const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = payload.choices?.[0]?.message?.content;
-    if (!content) return tier1;
-
     const parsed = JSON.parse(content) as { allowed?: boolean; reason?: string };
     if (parsed.allowed === false) {
       return {
@@ -100,7 +79,6 @@ export async function moderateChatMessage(text: string): Promise<ModerationResul
     }
     return { allowed: true, tier: 'groq' };
   } catch {
-    // Safe timeout/network fallback to Tier-1 result
     return tier1;
   }
 }

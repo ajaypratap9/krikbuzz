@@ -14,7 +14,7 @@ flowchart LR
     API2["API + WS Hub (api-2)\nFastify · native ws · Standby Leader"]
     Redis[("Redis 7/8\nPub/Sub Bus · ZSET Replay Ring\nLua Sliding Window · Leader Lock\nAI & BigBallsData Cache")]
     PG[("PostgreSQL 16\nACID Sequence · Predictions\nUsers · Chat · Push Subs")]
-    Groq["Groq Cloud LLM\nllama-3.1-8b-instant (Commentary/Mod)\nllama-3.3-70b-versatile (Ask/Summary)"]
+    Groq["Groq Cloud LLM\nqwen/qwen3.8-27b (Commentary/Mod/Ask/Summary)"]
     BBS["BigBallsData Cricket API\nReal Series · Fixtures · Scorecards\nLive State · H2H · Player Career"]
 
     Client <-- "HTTPS / WSS" --> Nginx
@@ -101,7 +101,7 @@ flowchart TD
     C -- Miss --> U{"Unsupported Metric?\n(km/h, Hawk-Eye, weather,\nodds, external career, future win)"}
     U -- Yes --> Ref["Explicit Guardrail Refusal\n(supported: false)"]
     U -- No --> FS["Build Deterministic MatchFactSheet\nfrom Postgres Scoreboard + Recent Balls\n+ Build allowedNumbers Whitelist"]
-    FS --> G["Groq llama-3.3-70b-versatile\n(JSON mode, temperature=0)"]
+    FS --> G["Groq qwen/qwen3.8-27b\n(JSON mode, temperature=0.15)"]
     G --> V{"verifyGroundedNumbers()\nEvery digit in answer\nin allowedNumbers?"}
     V -- Yes --> OK["Cache & Return (groq-verified)"]
     V -- "No / Timeout / No Key" --> Det["Deterministic Grounded Synthesizer\n(fact-sheet.ts)"]
@@ -112,7 +112,7 @@ How hallucination is structurally prevented:
 1. **Pre-Computed Closed-World Fact-Sheet:** The LLM never performs cricket arithmetic or scans raw text logs; PostgreSQL + `@krikbuzz/shared` pre-compute exact batting/bowling figures, extras, FOW, run rates, and top performers (`apps/api/src/modules/ai/fact-sheet.ts`).
 2. **Explicit Refusal Boundary:** Questions requesting unrecorded data (bowling speed `km/h`, Hawk-Eye pitch maps, stadium weather, bookmaker odds, external career records, or future outcome predictions) are intercepted immediately and refused clearly (`supported: false`).
 3. **Post-LLM Numeric Verifier:** `verifyGroundedNumbers()` extracts every numeric token in the LLM output via regex and checks it against `sheet.allowedNumbers`. If Groq invents or rounds a number not present in Postgres state, the response is discarded and replaced by the deterministic grounded synthesizer.
-4. **2-Tier Chat Moderation (`M5`):** An atomic **Redis Lua Sliding-Window Rate Limiter** (`5 messages / 10 seconds -> HTTP 429`) executes *before* moderation to protect LLM quota. Clean bursts pass to Tier-1 deterministic profanity/leetspeak normalization (`<1ms`), then Tier-2 Groq (`llama-3.1-8b-instant`) cricket-aware moderation (`HTTP 422` on abuse while permitting cricket metaphors like *"deadly yorker"* or *"smashed"*).
+4. **2-Tier Chat Moderation (`M5`):** An atomic **Redis Lua Sliding-Window Rate Limiter** (`5 messages / 10 seconds -> HTTP 429`) executes *before* moderation to protect LLM quota. Clean bursts pass to Tier-1 deterministic profanity/leetspeak normalization (`<1ms`), then Tier-2 Groq (`qwen/qwen3.8-27b`) cricket-aware moderation (`HTTP 422` on abuse while permitting cricket metaphors like *"deadly yorker"* or *"smashed"*).
 
 ---
 
