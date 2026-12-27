@@ -11,6 +11,7 @@ const realMatchesQuerySchema = z.object({
   status: z.enum(['live', 'finished', 'scheduled']).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   series: z.string().optional(),
+  league: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(30).optional(),
 });
 

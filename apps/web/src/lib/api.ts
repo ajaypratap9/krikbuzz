@@ -88,6 +88,26 @@ export const api = {
   listMatches: (onMeta?: (m: ApiResponseMeta) => void) =>
     requestJson<{ matches: MatchOverview[] }>('/api/matches', { onMeta }),
 
+  createMatch: (
+    token: string,
+    payload: {
+      id: string;
+      title?: string;
+      maxOvers?: number;
+      venue?: string;
+      teamAName?: string;
+      teamAShort?: string;
+      teamBName?: string;
+      teamBShort?: string;
+      externalMatchId?: string;
+    },
+  ) =>
+    requestJson<{ match: MatchOverview }>('/api/matches', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }),
+
   getMatchDetail: (matchId: string, onMeta?: (m: ApiResponseMeta) => void) =>
     requestJson<{
       match: MatchOverview;
@@ -179,10 +199,11 @@ export const api = {
   realSeries: (limit = 30) =>
     requestJson<{ series: RealCricketSeries[]; source: string }>(`/api/real/series?limit=${limit}`),
 
-  realMatches: (params: { status?: 'live' | 'finished' | 'scheduled'; series?: string; date?: string; limit?: number } = {}) => {
+  realMatches: (params: { status?: 'live' | 'finished' | 'scheduled'; series?: string; league?: string; date?: string; limit?: number } = {}) => {
     const q = new URLSearchParams();
     if (params.status) q.set('status', params.status);
     if (params.series) q.set('series', params.series);
+    if (params.league) q.set('league', params.league);
     if (params.date) q.set('date', params.date);
     if (params.limit) q.set('limit', String(params.limit));
     return requestJson<{

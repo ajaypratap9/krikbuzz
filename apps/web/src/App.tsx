@@ -1,4 +1,4 @@
-import type { MatchOverview, PublicUser } from '@krikbuzz/shared';
+import type { MatchOverview, PublicUser, RealCricketMatch } from '@krikbuzz/shared';
 import {
   Activity,
   Bot,
@@ -6,7 +6,9 @@ import {
   Globe2,
   LogOut,
   MessageSquare,
+  Radio,
   ShieldCheck,
+  SlidersHorizontal,
   Trophy,
   UserCircle2,
 } from 'lucide-react';
@@ -71,11 +73,15 @@ export function App() {
 
   const live = useMatchSocket(matchId);
 
-  useEffect(() => {
+  const refreshMatches = () => {
     api
       .listMatches()
       .then((res) => setMatches(res.matches))
       .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    refreshMatches();
   }, []);
 
   useEffect(() => {
@@ -109,6 +115,47 @@ export function App() {
     setUser(null);
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setAdminDrawerOpen(false);
+  }
+
+  function jumpToLiveDemo() {
+    setMatchId('demo');
+    setActiveTab('live');
+  }
+
+  function openInteractiveDemoControls() {
+    if (user?.role === 'admin' && token) {
+      setAdminDrawerOpen(true);
+      return;
+    }
+    setAuthModalOpen(true);
+  }
+
+  async function handleSimulateRealMatch(realMatch: RealCricketMatch) {
+    if (user?.role !== 'admin' || !token) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const slug = `real_${realMatch.id.slice(0, 8)}`;
+    try {
+      await api.createMatch(token, {
+        id: slug,
+        title: `${realMatch.home.name ?? 'Home'} vs ${realMatch.away.name ?? 'Away'}`,
+        maxOvers: 20,
+        teamAName: realMatch.home.name ?? 'Home XI',
+        teamAShort: realMatch.home.short_name ?? undefined,
+        teamBName: realMatch.away.name ?? 'Away XI',
+        teamBShort: realMatch.away.short_name ?? undefined,
+        externalMatchId: realMatch.id,
+      });
+      refreshMatches();
+      setMatchId(slug);
+      setActiveTab('live');
+      setAdminDrawerOpen(true);
+    } catch {
+      setMatchId('demo');
+      setActiveTab('live');
+    }
   }
 
   async function handleTogglePush() {
@@ -159,8 +206,12 @@ export function App() {
     <div className="min-h-screen bg-[#0B0F17] text-slate-100 pb-24 md:pb-10">
       {/* Top Broadcast Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0B0F17]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
+          <button
+            type="button"
+            onClick={jumpToLiveDemo}
+            className="flex items-center gap-2.5 text-left"
+          >
             <img
               src="/brand/krikbuzz-logo.svg"
               alt="Krikbuzz Live Logo"
@@ -171,7 +222,7 @@ export function App() {
                 <span className="text-base font-extrabold tracking-tight text-white sm:text-lg">
                   Krikbuzz<span className="text-emerald-400">Live</span>
                 </span>
-                <span className="hidden rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 sm:inline">
+                <span className="hidden rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 lg:inline">
                   Broadcast AI
                 </span>
               </div>
@@ -179,39 +230,63 @@ export function App() {
                 Sub-second WebSocket Cricket Engine
               </p>
             </div>
-          </div>
+          </button>
 
           <div className="flex items-center gap-2">
+            {/* Permanent Live Demo Match Quick Button */}
+            <button
+              type="button"
+              onClick={jumpToLiveDemo}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
+                matchId === 'demo' && activeTab === 'live'
+                  ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
+                  : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-400/50 hover:text-emerald-300'
+              }`}
+              title="Jump to always-live Demo match"
+            >
+              <Radio className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span>Live Demo</span>
+            </button>
+
+            {/* Interactive Demo / Referee Controls Button */}
+            <button
+              type="button"
+              onClick={openInteractiveDemoControls}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-2.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition"
+              title="Open Referee / Demo Ball Simulator"
+            >
+              {user?.role === 'admin' ? (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              ) : (
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {user?.role === 'admin' ? 'Referee Sim' : 'Demo Controls'}
+              </span>
+            </button>
+
             {matches.length > 1 && (
               <select
                 aria-label="Select match"
                 value={matchId}
-                onChange={(e) => setMatchId(e.target.value)}
-                className="hidden sm:block rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:border-emerald-400 focus:outline-none"
+                onChange={(e) => {
+                  setMatchId(e.target.value);
+                  setActiveTab('live');
+                }}
+                className="hidden md:block max-w-[190px] truncate rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:border-emerald-400 focus:outline-none"
               >
                 {matches.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.id === 'demo' ? `LIVE: ${m.title}` : m.title}
+                    {m.id === 'demo' ? `DEMO: ${m.title}` : m.title}
                   </option>
                 ))}
               </select>
             )}
 
-            {user?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => setAdminDrawerOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                <span className="hidden sm:inline">Referee</span>
-              </button>
-            )}
-
             {user ? (
-              <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1.5">
-                <UserCircle2 className="h-4 w-4 text-emerald-400" />
-                <span className="max-w-[100px] truncate text-xs font-semibold text-white">
+              <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-1.5">
+                <UserCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                <span className="hidden max-w-[90px] truncate text-xs font-semibold text-white sm:inline">
                   {user.name}
                 </span>
                 <button
@@ -228,7 +303,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="min-h-[38px] rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/15"
+                className="min-h-[36px] rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/15"
               >
                 Sign In
               </button>
@@ -239,20 +314,29 @@ export function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto max-w-7xl space-y-5 px-4 pt-5">
-        {/* Error State */}
+        {/* Error / Cold-Start Reconnect State */}
         {live.error && (
           <div
             role="alert"
-            className="rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200 flex items-center justify-between"
+            className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100 flex flex-wrap items-center justify-between gap-3"
           >
             <span>{live.error}</span>
-            <button
-              type="button"
-              onClick={live.reconnectNow}
-              className="rounded-xl bg-red-500/20 px-4 py-1.5 text-xs font-bold hover:bg-red-500/30"
-            >
-              Retry
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={jumpToLiveDemo}
+                className="rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
+              >
+                Live Demo
+              </button>
+              <button
+                type="button"
+                onClick={live.reconnectNow}
+                className="rounded-xl bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold hover:bg-amber-500/30"
+              >
+                Retry Now
+              </button>
+            </div>
           </div>
         )}
 
@@ -277,7 +361,7 @@ export function App() {
           />
         )}
 
-        {/* Live Per-Ball Animated Stadium Stage */}
+        {/* Zero-CLS Live Per-Ball Animated Stadium Stage */}
         <BallEventStage latestBall={live.latestBall} />
 
         {/* Desktop Tab Bar */}
@@ -311,7 +395,10 @@ export function App() {
         {/* Active Panel */}
         <section aria-live="off">
           {activeTab === 'real' ? (
-            <RealCricketHub onSelectPlayer={(id, name) => setSelectedPlayer({ id, name })} />
+            <RealCricketHub
+              onSelectPlayer={(id, name) => setSelectedPlayer({ id, name })}
+              onSimulateRealMatch={(m) => void handleSimulateRealMatch(m)}
+            />
           ) : live.loading || !live.scoreboard ? (
             <FeedSkeleton />
           ) : activeTab === 'live' ? (
