@@ -1,6 +1,6 @@
 import type { MatchScoreboard } from '@krikbuzz/shared';
 import { ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Props {
   scoreboard: MatchScoreboard;
@@ -9,6 +9,11 @@ interface Props {
 
 export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
   const [selectedInn, setSelectedInn] = useState<number>(scoreboard.currentInnings);
+
+  useEffect(() => {
+    setSelectedInn(scoreboard.currentInnings);
+  }, [scoreboard.cycle, scoreboard.currentInnings]);
+
   const inn =
     scoreboard.innings.find((i) => i.inningsNumber === selectedInn) ?? scoreboard.innings[0];
 

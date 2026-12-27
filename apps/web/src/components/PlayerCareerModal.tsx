@@ -29,7 +29,7 @@ export function PlayerCareerModal({ playerId, playerName, onClose }: Props) {
         setProfile(res.player);
         setSource(res.source);
         if (!res.player) {
-          setError('No external career profile indexed for this synthetic player ID.');
+          setError('Career profile is not indexed on the BigBallsData feed for this player yet.');
         }
       })
       .catch(() => {

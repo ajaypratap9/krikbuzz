@@ -1,18 +1,47 @@
 import type { RealCricketMatch, RealCricketSeries } from '@krikbuzz/shared';
-import { Calendar, CloudSun, Globe2, History, Layers, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Calendar, CloudSun, Globe2, History, Layers, Play, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { CardsGridSkeleton } from './Skeletons';
 
 interface Props {
   onSelectPlayer: (playerId: string, playerName: string) => void;
+  onSimulateRealMatch: (match: RealCricketMatch) => void;
 }
 
 type FilterMode = 'hub' | 'live' | 'finished' | 'scheduled';
 
-export function RealCricketHub({ onSelectPlayer }: Props) {
+function TeamBadge({
+  name,
+  shortName,
+  logoUrl,
+}: {
+  name: string | null;
+  shortName: string | null;
+  logoUrl: string | null;
+}) {
+  const [imgErr, setImgErr] = useState(false);
+  const label = (shortName || name || 'TB').slice(0, 3).toUpperCase();
+  if (logoUrl && !imgErr) {
+    return (
+      <img
+        src={logoUrl}
+        alt={name || label}
+        onError={() => setImgErr(true)}
+        className="h-6 w-6 rounded-full border border-slate-700 bg-slate-900 object-cover shrink-0"
+      />
+    );
+  }
+  return (
+    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-[9px] font-extrabold text-emerald-300">
+      {label}
+    </span>
+  );
+}
+
+export function RealCricketHub({ onSelectPlayer, onSimulateRealMatch }: Props) {
   const [series, setSeries] = useState<RealCricketSeries[]>([]);
-  const [selectedSeries, setSelectedSeries] = useState<string>('');
+  const [selectedSeries, setSelectedSeries] = useState<{ id: string; name: string } | null>(null);
   const [filterMode, setFilterMode] = useState<FilterMode>('hub');
   const [matches, setMatches] = useState<RealCricketMatch[]>([]);
   const [source, setSource] = useState<string>('');
@@ -21,6 +50,7 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailData, setDetailData] = useState<Awaited<ReturnType<typeof api.realMatchDetail>> | null>(null);
+  const inspectorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     api
@@ -34,8 +64,9 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
     setLoading(true);
     api
       .realMatches({
-        status: filterMode === 'hub' ? undefined : filterMode,
-        series: selectedSeries || undefined,
+        status: filterMode === 'hub' || selectedSeries ? undefined : filterMode,
+        series: selectedSeries?.id,
+        league: selectedSeries?.name,
         limit: 18,
       })
       .then((res) => {
@@ -59,6 +90,9 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
     setSelectedMatchId(id);
     setDetailLoading(true);
     setDetailData(null);
+    setTimeout(() => {
+      inspectorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
     api
       .realMatchDetail(id)
       .then((res) => setDetailData(res))
@@ -88,7 +122,7 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                 key={mode}
                 type="button"
                 onClick={() => {
-                  setSelectedSeries('');
+                  setSelectedSeries(null);
                   setFilterMode(mode);
                 }}
                 className={`min-h-[36px] rounded-xl px-3.5 text-xs font-bold capitalize transition ${
@@ -109,9 +143,9 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
             <Layers className="h-4 w-4 shrink-0 text-slate-400" />
             <button
               type="button"
-              onClick={() => setSelectedSeries('')}
+              onClick={() => setSelectedSeries(null)}
               className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                selectedSeries === ''
+                selectedSeries === null
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                   : 'border border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
               }`}
@@ -122,9 +156,9 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setSelectedSeries(s.id)}
+                onClick={() => setSelectedSeries({ id: s.id, name: s.name })}
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  selectedSeries === s.id
+                  selectedSeries?.id === s.id
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                     : 'border border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
                 }`}
@@ -141,16 +175,23 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
         <CardsGridSkeleton count={6} />
       ) : matches.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-800 p-10 text-center text-sm text-slate-400">
-          No matches found for this filter. Try switching to "Finished" or "All Hub".
+          No fixtures matched this filter right now. Try "All Hub" or "Finished".
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {matches.map((m) => (
-            <button
+            <div
               key={m.id}
-              type="button"
               onClick={() => openMatchDetail(m.id)}
-              className={`text-left rounded-2xl border p-4 transition hover:-translate-y-0.5 ${
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openMatchDetail(m.id);
+                }
+              }}
+              className={`cursor-pointer rounded-2xl border p-4 transition hover:-translate-y-0.5 ${
                 selectedMatchId === m.id
                   ? 'border-sky-400 bg-sky-950/30 shadow-lg'
                   : 'border-slate-800/80 bg-slate-900/65 hover:border-slate-700'
@@ -171,36 +212,57 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                 </span>
               </div>
 
-              <div className="mt-3 space-y-1.5">
-                <div className="flex items-center justify-between text-sm font-bold text-white">
-                  <span className="truncate pr-2">{m.home.name ?? 'TBA'}</span>
-                  <span className="font-mono-num text-emerald-300">
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-sm font-bold text-white">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <TeamBadge name={m.home.name} shortName={m.home.short_name} logoUrl={m.home.logo_url} />
+                    <span className="truncate">{m.home.name ?? 'TBA'}</span>
+                  </div>
+                  <span className="font-mono-num shrink-0 text-emerald-300">
                     {m.score?.home !== null && m.score?.home !== undefined ? m.score.home : '—'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-sm font-bold text-white">
-                  <span className="truncate pr-2">{m.away.name ?? 'TBA'}</span>
-                  <span className="font-mono-num text-sky-300">
+                <div className="flex items-center justify-between gap-2 text-sm font-bold text-white">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <TeamBadge name={m.away.name} shortName={m.away.short_name} logoUrl={m.away.logo_url} />
+                    <span className="truncate">{m.away.name ?? 'TBA'}</span>
+                  </div>
+                  <span className="font-mono-num shrink-0 text-sky-300">
                     {m.score?.away !== null && m.score?.away !== undefined ? m.score.away : '—'}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-800/70 pt-2.5 text-[11px]">
+                <span className="inline-flex items-center gap-1 text-slate-500">
                   <Calendar className="h-3 w-3" />
                   {new Date(m.kickoff_utc).toLocaleDateString()}
                 </span>
-                <span className="text-sky-400 font-semibold">Inspect Data →</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSimulateRealMatch(m);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1 font-bold text-emerald-300 hover:bg-emerald-500/25 transition"
+                  >
+                    <Play className="h-3 w-3" /> Simulate Live
+                  </button>
+                  <span className="text-sky-400 font-semibold">Inspect →</span>
+                </div>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
 
-      {/* Selected Real Match Deep Inspector (State + Scorecard + H2H + Weather) */}
+      {/* Selected Real Match Deep Inspector (State + Linescore + Scorecard + H2H + Weather) */}
       {selectedMatchId && (
-        <div className="rounded-2xl border border-sky-500/30 bg-slate-900/90 p-5 space-y-5">
+        <div
+          ref={inspectorRef}
+          className="rounded-2xl border border-sky-500/30 bg-slate-900/90 p-5 space-y-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
@@ -212,13 +274,24 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                   : 'Loading Match Details...'}
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={() => setSelectedMatchId(null)}
-              className="rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800"
-            >
-              Close
-            </button>
+            <div className="flex items-center gap-2">
+              {detailData?.match && (
+                <button
+                  type="button"
+                  onClick={() => onSimulateRealMatch(detailData.match!)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition"
+                >
+                  <Play className="h-3.5 w-3.5" /> Open in Live Simulator
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedMatchId(null)}
+                className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+              >
+                Close
+              </button>
+            </div>
           </div>
 
           {detailLoading ? (
@@ -228,12 +301,12 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
             </div>
           ) : detailData ? (
             <div className="space-y-5">
-              {/* Live/Recorded State + Venue/Weather */}
+              {/* Live/Recorded State + Linescore + Venue/Weather */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
                     <Sparkles className="h-4 w-4" />
-                    <span>Innings State Snapshot</span>
+                    <span>Innings State & Linescore</span>
                   </div>
                   {detailData.state?.state ? (
                     <div className="mt-2 space-y-1 text-xs text-slate-300">
@@ -247,8 +320,25 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                         {detailData.state.state.required_run_rate && ` • RRR: ${detailData.state.state.required_run_rate}`}
                       </p>
                     </div>
+                  ) : detailData.match?.linescore ? (
+                    <div className="mt-2 space-y-1 text-xs text-slate-300 font-mono-num">
+                      <p>
+                        {detailData.match.home.name}:{' '}
+                        <strong className="text-white">
+                          {detailData.match.linescore.home?.join(' & ') || 'Yet to bat'}
+                        </strong>
+                      </p>
+                      <p>
+                        {detailData.match.away.name}:{' '}
+                        <strong className="text-white">
+                          {detailData.match.linescore.away?.join(' & ') || 'Yet to bat'}
+                        </strong>
+                      </p>
+                    </div>
                   ) : (
-                    <p className="mt-2 text-xs text-slate-500">No live innings snapshot recorded for this match.</p>
+                    <p className="mt-2 text-xs text-slate-400">
+                      Match status: <strong className="uppercase text-slate-200">{detailData.match?.status ?? 'scheduled'}</strong> — innings updates appear once play begins.
+                    </p>
                   )}
                 </div>
 
@@ -257,23 +347,24 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                     <CloudSun className="h-4 w-4" />
                     <span>Venue & Weather Feed</span>
                   </div>
-                  {detailData.weather ? (
-                    <div className="mt-2 text-xs text-slate-300 space-y-1">
-                      <p className="text-sm font-bold text-white">
-                        {detailData.weather.venue?.name || 'Venue unavailable'}
-                      </p>
-                      {detailData.weather.note && (
-                        <p className="text-slate-400">{detailData.weather.note}</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-slate-500">Venue/weather info unavailable.</p>
-                  )}
+                  <div className="mt-2 text-xs text-slate-300 space-y-1">
+                    <p className="text-sm font-bold text-white">
+                      {detailData.weather?.venue?.name || 'Venue details pending from stadium feed'}
+                    </p>
+                    <p className="text-slate-400">
+                      {detailData.weather?.forecast
+                        ? 'Live forecast linked to venue coordinates.'
+                        : 'Kickoff: ' +
+                          (detailData.match?.kickoff_utc
+                            ? new Date(detailData.match.kickoff_utc).toLocaleString()
+                            : 'Scheduled')}
+                    </p>
+                  </div>
                 </div>
               </div>
 
               {/* Real Batting & Bowling Scorecard */}
-              {detailData.scorecard?.available && detailData.scorecard.innings && (
+              {detailData.scorecard?.available && detailData.scorecard.innings && detailData.scorecard.innings.length > 0 ? (
                 <div className="space-y-4">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Ingested Match Scorecard (Click any player for career stats)
@@ -281,9 +372,9 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                   {detailData.scorecard.innings.map((inn) => (
                     <div
                       key={inn.innings_number}
-                      className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 overflow-x-auto"
+                      className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 space-y-3 overflow-x-auto"
                     >
-                      <p className="mb-2 text-xs font-bold text-emerald-300">Innings {inn.innings_number}</p>
+                      <p className="text-xs font-bold text-emerald-300">Innings {inn.innings_number}</p>
                       <table className="w-full text-left text-xs">
                         <thead className="text-slate-400 border-b border-slate-800">
                           <tr>
@@ -319,8 +410,50 @@ export function RealCricketHub({ onSelectPlayer }: Props) {
                           ))}
                         </tbody>
                       </table>
+
+                      {inn.bowling && inn.bowling.length > 0 && (
+                        <table className="w-full text-left text-xs border-t border-slate-800/80 pt-2">
+                          <thead className="text-slate-400 border-b border-slate-800">
+                            <tr>
+                              <th className="py-1.5">Bowler</th>
+                              <th className="py-1.5 text-right">O</th>
+                              <th className="py-1.5 text-right">M</th>
+                              <th className="py-1.5 text-right">R</th>
+                              <th className="py-1.5 text-right">W</th>
+                              <th className="py-1.5 text-right">ECON</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-800/50">
+                            {inn.bowling.map((bw) => (
+                              <tr key={bw.player_id}>
+                                <td className="py-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => onSelectPlayer(bw.player_id, bw.player_name ?? 'Bowler')}
+                                    className="font-semibold text-slate-100 hover:text-emerald-300 underline-offset-2 hover:underline"
+                                  >
+                                    {bw.player_name}
+                                  </button>
+                                </td>
+                                <td className="font-mono-num py-1.5 text-right text-slate-300">{bw.overs}</td>
+                                <td className="font-mono-num py-1.5 text-right text-slate-400">{bw.maidens}</td>
+                                <td className="font-mono-num py-1.5 text-right text-slate-300">{bw.runs}</td>
+                                <td className="font-mono-num py-1.5 text-right font-bold text-emerald-300">{bw.wickets}</td>
+                                <td className="font-mono-num py-1.5 text-right text-slate-300">{bw.economy ?? '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
                     </div>
                   ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-slate-800/80 bg-slate-950/50 px-4 py-3 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Player-by-player scorecard is archived post-match on this feed tier — click{' '}
+                    <strong className="text-emerald-300">Open in Live Simulator</strong> to play ball-by-ball live!
+                  </span>
                 </div>
               )}
 

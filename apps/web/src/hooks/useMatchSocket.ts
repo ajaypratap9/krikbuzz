@@ -57,9 +57,11 @@ export function useMatchSocket(matchId: string): LiveMatchState {
   } | null>(null);
 
   const lastSeqRef = useRef<number>(0);
+  const currentCycleRef = useRef<number>(1);
   const hasConnectedOnceRef = useRef<boolean>(false);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const bootstrapRetryRef = useRef<number | null>(null);
   const pingSentAtRef = useRef<number>(0);
   const retryAttemptRef = useRef<number>(0);
   const [reconnectTrigger, setReconnectTrigger] = useState(0);
@@ -88,10 +90,11 @@ export function useMatchSocket(matchId: string): LiveMatchState {
     [matchId],
   );
 
-  // Hydrate immediately from IndexedDB + REST detail on mount / match switch
+  // Hydrate immediately from IndexedDB + REST detail on mount / match switch (with auto-retry on cold boot)
   useEffect(() => {
     let cancelled = false;
     lastSeqRef.current = 0;
+    currentCycleRef.current = 1;
     hasConnectedOnceRef.current = false;
     setLastSeqState(0);
     setLoading(true);
@@ -105,6 +108,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
         setBalls(offline.balls);
         setInningsSummaries(offline.inningsSummaries);
         lastSeqRef.current = offline.lastSeq;
+        currentCycleRef.current = offline.match.cycle;
         setLastSeqState(offline.lastSeq);
         setOfflineSavedAt(offline.savedAt);
         if (!navigator.onLine) {
@@ -132,6 +136,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
         setChatMessages(chatRes.messages);
         setLeaderboard(lbRes.leaderboard);
         lastSeqRef.current = detail.match.lastSeq;
+        currentCycleRef.current = detail.match.cycle;
         setLastSeqState(detail.match.lastSeq);
         setIsOfflineCached(false);
         setError(null);
@@ -151,8 +156,15 @@ export function useMatchSocket(matchId: string): LiveMatchState {
           setConnectionState('offline');
           setLoading(false);
         } else {
-          setError(err instanceof Error ? err.message : 'Failed to load match');
+          setError(
+            err instanceof Error
+              ? `${err.message} — retrying live feed automatically...`
+              : 'Connecting to live match server...',
+          );
           setLoading(false);
+          bootstrapRetryRef.current = window.setTimeout(() => {
+            if (!cancelled) void bootstrap();
+          }, 2500);
         }
       }
     }
@@ -160,8 +172,9 @@ export function useMatchSocket(matchId: string): LiveMatchState {
     void bootstrap();
     return () => {
       cancelled = true;
+      if (bootstrapRetryRef.current) clearTimeout(bootstrapRetryRef.current);
     };
-  }, [matchId, persistSnapshot]);
+  }, [matchId, persistSnapshot, reconnectTrigger]);
 
   // Native WebSocket connection with automatic `since=<lastSeq>` catch-up & ping latency
   useEffect(() => {
@@ -188,10 +201,23 @@ export function useMatchSocket(matchId: string): LiveMatchState {
           ws.close();
           return;
         }
+        const wasReconnect = hasConnectedOnceRef.current;
         hasConnectedOnceRef.current = true;
         retryAttemptRef.current = 0;
         setConnectionState('live');
         setIsOfflineCached(false);
+        setError(null);
+
+        if (wasReconnect) {
+          // Catch up on chat messages & leaderboard updates that occurred during offline drop
+          void Promise.all([api.getChat(matchId), api.getLeaderboard(matchId)])
+            .then(([chatRes, lbRes]) => {
+              if (disposed) return;
+              setChatMessages(chatRes.messages);
+              setLeaderboard(lbRes.leaderboard);
+            })
+            .catch(() => undefined);
+        }
 
         pingSentAtRef.current = performance.now();
         ws.send(JSON.stringify({ type: 'ping' }));
@@ -217,6 +243,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
 
           if (msg.type === 'snapshot') {
             if (msg.instanceId) setInstanceId(msg.instanceId);
+            currentCycleRef.current = msg.match.cycle;
             setMatch(msg.match);
             setScoreboard(msg.scoreboard);
             setChatMessages(msg.recentChat);
@@ -239,6 +266,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
           if (msg.type === 'ball') {
             if (msg.seq <= lastSeqRef.current) return;
             lastSeqRef.current = msg.seq;
+            currentCycleRef.current = msg.cycle;
             setLastSeqState(msg.seq);
             setLatestBall(msg);
             setScoreboard(msg.scoreboard);
@@ -303,7 +331,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
                 ...prev.filter((s) => s.innings !== msg.innings),
                 {
                   matchId: msg.matchId,
-                  cycle: match?.cycle ?? 1,
+                  cycle: currentCycleRef.current,
                   innings: msg.innings,
                   summary: msg.summary,
                   highlights: msg.highlights,
@@ -315,6 +343,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
           }
 
           if (msg.type === 'match_reset') {
+            currentCycleRef.current = msg.cycle;
             setMatch(msg.match);
             setScoreboard(msg.scoreboard);
             setBalls([]);

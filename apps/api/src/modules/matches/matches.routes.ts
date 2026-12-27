@@ -23,6 +23,12 @@ export async function matchesRoutes(app: FastifyInstance): Promise<void> {
           id: z.string().trim().min(2).max(64).regex(/^[a-zA-Z0-9_-]+$/),
           title: z.string().trim().min(3).max(140).optional(),
           maxOvers: z.coerce.number().int().min(1).max(50).optional(),
+          venue: z.string().trim().max(140).optional(),
+          teamAName: z.string().trim().min(2).max(80).optional(),
+          teamAShort: z.string().trim().min(2).max(6).optional(),
+          teamBName: z.string().trim().min(2).max(80).optional(),
+          teamBShort: z.string().trim().min(2).max(6).optional(),
+          externalMatchId: z.string().trim().max(80).optional(),
         })
         .parse(request.body);
       const match = await createOrResetCustomMatch(body);

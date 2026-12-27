@@ -15,7 +15,7 @@ import {
   type TeamRoster,
   type WicketType,
 } from '@krikbuzz/shared';
-import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { balls, inningsSummaries, matches, predictions, users } from '../../db/schema.js';
 import { publishMatchEvent } from '../../realtime/events.js';
@@ -373,34 +373,38 @@ export async function commitBall(
 
     if (applied.completedOver) {
       const { innings, overNumber, runs } = applied.completedOver;
-      const pendingPreds = await tx
-        .select()
-        .from(predictions)
+      const p0 = scorePrediction('0-5', runs);
+      const p1 = scorePrediction('6-10', runs);
+      const p2 = scorePrediction('11+', runs);
+      const now = new Date();
+
+      const scoredRows = await tx
+        .update(predictions)
+        .set({
+          pointsAwarded: sql`CASE ${predictions.bucket}
+            WHEN '0-5' THEN ${p0}::int
+            WHEN '6-10' THEN ${p1}::int
+            ELSE ${p2}::int
+          END`,
+          scoredAt: now,
+        })
         .where(
           and(
             eq(predictions.matchId, row.id),
             eq(predictions.cycle, currentCycle),
             eq(predictions.innings, innings),
             eq(predictions.overNo, overNumber),
-            isNull(predictions.scoredAt),
+            sql`${predictions.scoredAt} IS NULL`,
           ),
-        );
-
-      const now = new Date();
-      for (const pred of pendingPreds) {
-        const pts = scorePrediction(pred.bucket, runs);
-        await tx
-          .update(predictions)
-          .set({ pointsAwarded: pts, scoredAt: now })
-          .where(eq(predictions.id, pred.id));
-      }
+        )
+        .returning({ id: predictions.id });
 
       scoredOverInfo = {
         innings,
         over: overNumber,
         actualRuns: runs,
         actualBucket: bucketForRuns(runs),
-        scoredCount: pendingPreds.length,
+        scoredCount: scoredRows.length,
       };
     }
 
@@ -534,6 +538,12 @@ export async function createOrResetCustomMatch(params: {
   id: string;
   title?: string;
   maxOvers?: number;
+  venue?: string;
+  teamAName?: string;
+  teamAShort?: string;
+  teamBName?: string;
+  teamBShort?: string;
+  externalMatchId?: string;
 }): Promise<MatchOverview> {
   const [existing] = await db.select().from(matches).where(eq(matches.id, params.id)).limit(1);
   if (existing) {
@@ -541,32 +551,58 @@ export async function createOrResetCustomMatch(params: {
   }
   const seed = await getDemoRostersFromRealData();
   const maxOvers = params.maxOvers ?? 20;
+
+  const homeRoster: TeamRoster = params.teamAName
+    ? {
+        team: {
+          id: `${params.id}-home`,
+          name: params.teamAName,
+          shortName: (params.teamAShort || params.teamAName.slice(0, 3)).toUpperCase(),
+        },
+        players: seed.home.players,
+        bowlingOrder: seed.home.bowlingOrder,
+      }
+    : seed.home;
+
+  const awayRoster: TeamRoster = params.teamBName
+    ? {
+        team: {
+          id: `${params.id}-away`,
+          name: params.teamBName,
+          shortName: (params.teamBShort || params.teamBName.slice(0, 3)).toUpperCase(),
+        },
+        players: seed.away.players,
+        bowlingOrder: seed.away.bowlingOrder,
+      }
+    : seed.away;
+
+  const matchTitle = params.title ?? `${homeRoster.team.name} vs ${awayRoster.team.name}`;
   const board = createInitialScoreboard({
     matchId: params.id,
     cycle: 1,
-    title: params.title ?? seed.title,
-    venue: seed.venue,
+    title: matchTitle,
+    venue: params.venue ?? seed.venue,
     format: maxOvers <= 10 ? 't10' : 't20',
     maxOvers,
-    homeRoster: seed.home,
-    awayRoster: seed.away,
+    homeRoster,
+    awayRoster,
   });
 
   const [created] = await db
     .insert(matches)
     .values({
       id: params.id,
-      title: params.title ?? seed.title,
+      title: matchTitle,
       format: maxOvers <= 10 ? 't10' : 't20',
       maxOvers,
       cycle: 1,
       lastSeq: 0,
       status: 'live',
-      venue: seed.venue,
-      externalMatchId: seed.externalMatchId,
-      teamAJson: seed.home.team,
-      teamBJson: seed.away.team,
-      rostersJson: { home: seed.home, away: seed.away },
+      venue: params.venue ?? seed.venue,
+      externalMatchId: params.externalMatchId ?? seed.externalMatchId,
+      teamAJson: homeRoster.team,
+      teamBJson: awayRoster.team,
+      rostersJson: { home: homeRoster, away: awayRoster },
       scoreboardJson: board,
       updatedAt: new Date(),
     })

@@ -55,6 +55,27 @@ describe('WS Replay Deduplication & Chat Moderation Tier 1', () => {
     expect(orderedToEmit.some((m) => m.type === 'chat')).toBe(true);
   });
 
+  it('preserves causal ordering across match_reset boundaries in replay buffer', () => {
+    const buffer: WSServerMessage[] = [
+      fakeBall(100),
+      {
+        type: 'match_reset',
+        matchId: 'demo',
+        cycle: 2,
+        match: {} as never,
+        scoreboard: {} as MatchScoreboard,
+      },
+      fakeBall(102),
+      fakeBall(101),
+    ];
+
+    const { orderedToEmit, nextLastSentSeq } = drainReplayBuffer(buffer, 99);
+    expect(nextLastSentSeq).toBe(102);
+    expect(
+      orderedToEmit.map((m) => (m.type === 'ball' ? `ball:${m.seq}` : m.type)),
+    ).toEqual(['ball:100', 'match_reset', 'ball:101', 'ball:102']);
+  });
+
   it('blocks abuse and leetspeak while allowing excited cricket metaphors', () => {
     expect(runTier1Moderation('What a killer yorker! Bumrah destroyed the stumps!').allowed).toBe(true);
     expect(runTier1Moderation('Kohli smashed that six into orbit!').allowed).toBe(true);

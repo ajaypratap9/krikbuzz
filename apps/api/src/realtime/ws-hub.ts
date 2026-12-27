@@ -33,30 +33,36 @@ export function drainReplayBuffer(
   initialLastSentSeq: number,
 ): { orderedToEmit: WSServerMessage[]; nextLastSentSeq: number } {
   let lastSentSeq = initialLastSentSeq;
-  const ballMessages: Array<Extract<WSServerMessage, { type: 'ball' }>> = [];
-  const otherMessages: WSServerMessage[] = [];
+  const orderedToEmit: WSServerMessage[] = [];
+  let pendingBalls: Array<Extract<WSServerMessage, { type: 'ball' }>> = [];
+  let pendingOthers: WSServerMessage[] = [];
+
+  const flushSegment = () => {
+    pendingBalls.sort((a, b) => a.seq - b.seq);
+    for (const b of pendingBalls) {
+      if (b.seq > lastSentSeq) {
+        orderedToEmit.push(b);
+        lastSentSeq = b.seq;
+      }
+    }
+    for (const other of pendingOthers) {
+      orderedToEmit.push(other);
+    }
+    pendingBalls = [];
+    pendingOthers = [];
+  };
 
   for (const msg of liveBuffer) {
-    if (msg.type === 'ball') {
-      ballMessages.push(msg);
+    if (msg.type === 'match_reset') {
+      flushSegment();
+      orderedToEmit.push(msg);
+    } else if (msg.type === 'ball') {
+      pendingBalls.push(msg);
     } else {
-      otherMessages.push(msg);
+      pendingOthers.push(msg);
     }
   }
-
-  ballMessages.sort((a, b) => a.seq - b.seq);
-
-  const orderedToEmit: WSServerMessage[] = [];
-  for (const b of ballMessages) {
-    if (b.seq > lastSentSeq) {
-      orderedToEmit.push(b);
-      lastSentSeq = b.seq;
-    }
-  }
-
-  for (const other of otherMessages) {
-    orderedToEmit.push(other);
-  }
+  flushSegment();
 
   return { orderedToEmit, nextLastSentSeq: lastSentSeq };
 }
@@ -131,9 +137,15 @@ export class WsHub {
     if (!sessions || sessions.size === 0) {
       this.rooms.delete(matchId);
       const ch = matchChannel(matchId);
-      if (this.subscribePromises.has(ch)) {
-        this.subscribePromises.delete(ch);
-        await redisSub.unsubscribe(ch).catch(() => undefined);
+      const pending = this.subscribePromises.get(ch);
+      if (pending) {
+        await pending.catch(() => undefined);
+        // Re-check room occupancy after subscribe settled to prevent race with new joiners
+        const currentSessions = this.rooms.get(matchId);
+        if (!currentSessions || currentSessions.size === 0) {
+          this.subscribePromises.delete(ch);
+          await redisSub.unsubscribe(ch).catch(() => undefined);
+        }
       }
     }
   }
