@@ -69,19 +69,21 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
   }
 
   return (
-    <div className="animate-panel-enter flex h-[540px] flex-col rounded-2xl border border-slate-800/90 bg-slate-900/65">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <div className="animate-panel-enter flex h-[540px] flex-col rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3 rounded-t-2xl">
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-sm font-bold text-white">Live Fan Stadium Chat</h2>
+          <MessageSquare className="h-4 w-4 text-[#059669]" />
+          <h2 className="font-head text-sm font-bold text-[#111111]">Live Fan Stadium Chat</h2>
         </div>
-        <span className="text-[11px] text-slate-400">Rate limit: 5 msgs / 10s • Groq AI Moderated</span>
+        <span className="text-[11px] font-medium text-[#71717A]">
+          Rate limit: 5 msgs / 10s • Groq AI Moderated
+        </span>
       </div>
 
       {/* Chat Stream */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+      <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#FAF9F6]/60 p-4">
         {messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-slate-500">
+          <div className="flex h-full items-center justify-center text-sm text-[#71717A]">
             No messages yet — kick off the stadium banter!
           </div>
         ) : (
@@ -93,17 +95,17 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
                 className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] ${
                     isMine
-                      ? 'bg-emerald-500/20 text-emerald-50 border border-emerald-500/30'
-                      : 'bg-slate-950/80 text-slate-200 border border-slate-800'
+                      ? 'bg-[#18181B] text-white'
+                      : 'bg-white text-[#18181B] border border-[#E4E4E7]'
                   }`}
                 >
                   <div className="mb-0.5 flex items-center gap-2 text-[11px]">
-                    <span className={`font-bold ${isMine ? 'text-emerald-300' : 'text-sky-300'}`}>
+                    <span className={`font-bold ${isMine ? 'text-[#6EE7B7]' : 'text-[#0891B2]'}`}>
                       {m.userName}
                     </span>
-                    <span className="text-slate-500">
+                    <span className={isMine ? 'text-zinc-400' : 'text-[#A1A1AA]'}>
                       {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
@@ -120,16 +122,16 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
       {(errorBanner || cooldownSec > 0) && (
         <div
           role="alert"
-          className={`mx-4 mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`mx-4 mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
             errorBanner?.status === 422
-              ? 'border-red-500/40 bg-red-500/10 text-red-200'
-              : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+              ? 'border-red-200 bg-red-50 text-red-700'
+              : 'border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]'
           }`}
         >
           {errorBanner?.status === 422 ? (
-            <ShieldAlert className="h-4 w-4 shrink-0 text-red-400" />
+            <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
           ) : (
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" />
           )}
           <span>
             {cooldownSec > 0
@@ -140,14 +142,14 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
       )}
 
       {/* Quick Reactions + Composer */}
-      <div className="border-t border-slate-800 p-3 space-y-2">
+      <div className="border-t border-[#E4E4E7] bg-white p-3 space-y-2.5 rounded-b-2xl">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {QUICK_CHEERS.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => void sendMessage(q)}
-              className="shrink-0 rounded-full border border-slate-700 bg-slate-950/70 px-3 py-1 text-[11px] text-slate-300 hover:border-emerald-400/50 hover:text-emerald-200 transition"
+              className="shrink-0 rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1 text-[11px] font-medium text-[#52525B] hover:border-[#059669] hover:bg-[#ECFDF5] hover:text-[#047857] transition"
             >
               {q}
             </button>
@@ -161,12 +163,12 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
             onChange={(e) => setText(e.target.value)}
             maxLength={300}
             placeholder={user ? 'Cheer, react, or debate tactics...' : 'Sign in to join fan chat...'}
-            className="min-h-[44px] flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+            className="min-h-[44px] flex-1 rounded-full border border-[#D4D4D8] bg-[#FAF9F6] px-4 text-sm text-[#111111] placeholder-[#A1A1AA] focus:border-[#18181B] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || cooldownSec > 0}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#18181B] px-5 text-xs font-semibold text-white hover:bg-[#27272A] disabled:opacity-50 transition"
           >
             <Send className="h-4 w-4" />
             <span className="hidden sm:inline">{sending ? 'Sending' : 'Send'}</span>
