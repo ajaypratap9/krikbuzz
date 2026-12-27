@@ -12,7 +12,7 @@ services:
     ipAllowList: []
 
   - type: web
-    name: krikbuzz-live
+    name: krikbuzzbyajay
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
