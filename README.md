@@ -1,165 +1,144 @@
-# Krikbuzz Live — Real-Time AI Cricket Match Centre
+# Krikbuzz
 
-> Mobile-first, horizontally scalable cricket match centre featuring sub-second WebSocket fan-out across 2+ API instances via Redis Pub/Sub, zero-gap `since=<seq>` reconnect replay, deterministic cricket scoring, over predictions & live leaderboard, rate-limited & AI-moderated fan chat, hallucination-proof Groq AI Q&A, real BigBallsData cricket API integration, and PWA Offline + Web Push + Voice bonus capabilities.
+Real-time cricket match centre with live scores, ball-by-ball updates, over predictions, fan chat, and AI commentary.
 
----
+**Live demo:** https://krikbuzzbyajay.onrender.com/
 
-## Feature Checklist & Engineering Coverage
+## About
 
-| Requirement | Implementation Highlights |
+Krikbuzz is a mobile-first cricket app. Fans can follow a live match ball by ball, predict how many runs will come in an over, chat with other fans, and ask questions about the match. The app also shows real series, matches, and player profiles.
+
+Scores update over WebSocket, so there is no need to refresh the page. If the connection drops, the client reconnects and replays the balls it missed, in order, without gaps or duplicates.
+
+## Features
+
+- **Live match centre** — ball-by-ball score updates over WebSocket, with reconnect replay using a `since=<seq>` cursor
+- **Cricket scoring engine** — handles wides, no-balls, byes, leg-byes, free hits, strike rotation, maidens, current run rate, and target chase results
+- **Over predictions** — predict the runs in an over (0-5, 6-10, or 11+) before it starts; points are 10 for an exact bucket, 3 for an adjacent one, and 0 for a miss
+- **Live leaderboard** — prediction standings update in real time
+- **Fan chat** — rate-limited (5 messages per 10 seconds) with two-tier moderation for abusive text
+- **AI commentary** — one-line commentary for each ball, generated in the background so it never blocks the live feed
+- **Ask the Match** — ask a question about the match and get an answer checked against the recorded match data
+- **Innings summaries** — three key highlights generated for each innings
+- **Real cricket data** — series, matches, scorecards, head-to-head records, and player career profiles from BigBallsData
+- **Charts** — Manhattan and Worm charts, plus a win probability bar
+- **Accounts** — sign up and log in with JWT auth; admin and fan roles are enforced on the server
+- **Web push** — get a notification when a wicket falls
+- **PWA support** — installable app with an offline scorecard snapshot
+- **Voice input** — ask match questions by voice and hear answers read aloud
+
+## Tech Stack
+
+| Part | Technology |
 |---|---|
-| **M1 · Auth & RBAC** | `POST /api/auth/signup` (strictly assigns `role: "fan"`), `POST /api/auth/login`, JWT Bearer auth, server-enforced `requireRole('admin')`, bcrypt password hashing, Helmet + CORS + Zod validation. |
-| **M2 · Live Feed & Cricket Rules** | Atomic `seq` allocation (`SELECT ... FOR UPDATE`), pure deterministic cricket engine (`packages/shared`): legal balls vs `WD`/`NB`/`B`/`LB`, `0.5 -> 1.0` overs, Free Hit carryover, odd-run + over-end strike swaps, maidens, `0/0` CRR guard, target chase win detection, and infinite `demo` loop preserving monotonic `seq`. |
-| **M3 & G1 · Realtime & Multi-Instance** | Native `ws` Hub scaled across `api-1` and `api-2` via Redis Pub/Sub (`infra/nginx/nginx.conf`). Per-socket **Buffer-During-Replay + Watermark Deduplication** backed by Redis `ZSET` ring buffer (`300` balls) + Postgres fallback. Distributed Redis Lua leader lock prevents duplicate `demo` balls. |
-| **M4 · Over Predictions & Leaderboard** | Atomic over-lock (locks on first delivery including wides/no-balls), `UNIQUE(match_id, cycle, user_id, innings, over_no)`, transactional scoring (`10` exact / `3` adjacent / `0` miss), live WS leaderboard updates. |
-| **M5 · Fan Chat** | Atomic Redis **Lua Sliding-Window** (`5 msgs / 10s -> HTTP 429` + `Retry-After`) executed *before* 2-tier cricket-aware moderation (Tier-1 regex/leetspeak + Tier-2 Groq `llama-3.1-8b-instant` -> `HTTP 422` on abuse). |
-| **M6 & G2 · Grounded AI Features** | Async non-blocking 1-line ball commentary; **"Ask the Match"** powered by Groq `llama-3.3-70b-versatile` + Postgres `MatchFactSheet` + Post-LLM numeric verifier + Redis stampede cache + explicit refusal for unrecorded metrics (`km/h`, weather, Hawk-Eye, odds); G2 3-highlight innings summaries. |
-| **M7 · Broadcast UI & Accessibility** | Mobile-first dark stadium SaaS UI (`apps/web`): loading skeletons, per-ball animated stage (`4`, `6`, `W` tumbling stumps, `NB`/`WD`), SVG Manhattan & Worm charts, Win Probability bar, `aria-live` score/wicket announcers, keyboard navigation, and clickable **BigBallsData** Real Cricket Hub & player career profiles. |
-| **Bonus (+30)** | **1. Web Push on Wickets** (VAPID + Service Worker), **2. Offline Scorecard PWA** (`manifest.webmanifest` + `sw.js` + IndexedDB snapshot + automatic `since=<seq>` catch-up), **3. Voice "Ask the Match"** (Web Speech API mic + Read-Aloud toggle). |
+| Frontend | React 19, TypeScript, Vite 7 |
+| Backend | Node.js, Fastify 5, native `ws` WebSocket hub |
+| Database | PostgreSQL with Drizzle ORM |
+| Cache / messaging | Redis (Pub/Sub, replay buffer, rate limits, leader lock) |
+| AI | Groq API (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`) |
+| Validation | Zod |
+| Package manager | pnpm (workspace / monorepo) |
+| Deployment | Docker, Nginx, Render |
 
----
-
-## Repository Structure
+## Project Structure
 
 ```text
-krikbuzz-live/
-├── apps/
-│   ├── api/                 # Fastify REST + native WS Hub + Drizzle PG + Redis + Groq + BigBallsData
-│   │   ├── Dockerfile
-│   │   └── src/
-│   │       ├── config/      # Zod-validated environment configuration
-│   │       ├── db/          # Drizzle schema, SQL migrations, seed users
-│   │       ├── modules/     # auth, matches + simulator, predictions, chat, ai, push, real-data
-│   │       ├── realtime/    # WsHub (Buffer-During-Replay) + Redis Pub/Sub events
-│   │       └── redis/       # Client pools, Lua rate limiter, ZSET replay cache, leader lock
-│   └── web/                 # React 19 + Vite + Tailwind v4 PWA + SW + IndexedDB + Voice
-│       ├── Dockerfile
-│       └── public/          # manifest.webmanifest, sw.js, brand SVG logo & favicon
-├── packages/
-│   └── shared/              # Deterministic cricket engine, Zod schemas, TypeScript contracts
-├── infra/
-│   ├── docker-compose.yml           # Local dev Postgres 16 + Redis 7
-│   ├── docker-compose.cluster.yml   # Full 2-instance API + Nginx + Web + Postgres + Redis cluster
-│   └── nginx/nginx.conf             # Least-conn /api and /ws upgrade reverse proxy
-├── tests/
-│   ├── unit/                # Cricket laws, auth RBAC, WS replay dedup, AI numeric guardrail
-│   ├── contract/            # End-to-end API + DB + Redis + WS contract suite
-│   └── load/                # 50-concurrent-WS-client benchmark across api-1 & api-2
-├── Dockerfile               # Single-container production image (API + WS + built Web PWA)
-├── render.yaml              # One-click Render Blueprint (Postgres + Redis + Docker web service)
-└── ARCHITECTURE.md          # System design, Mermaid diagrams & 100k-fan bottleneck deep dive
+krikbuzz/
+  apps/
+    web/          # React + Vite frontend (PWA)
+    api/          # Fastify REST API + WebSocket hub
+  packages/
+    shared/       # Shared cricket scoring engine and types
+  infra/          # Docker Compose files and Nginx config
+  tests/          # Unit, contract, and load tests
+  ARCHITECTURE.md # Design notes and diagrams
+  Dockerfile
+  render.yaml     # Render deployment blueprint
 ```
 
----
+## Getting Started
 
-## API & WebSocket Contract
+### Prerequisites
 
-| Method / Endpoint | Auth | Purpose |
-|---|---|---|
-| `GET /api/health` | Public | `{ status: "ok", instanceId, db, redis, ws }` |
-| `POST /api/auth/signup` | Public | `{ email, password, name }` -> `201 { token, user }` (enforces `role: "fan"`) |
-| `POST /api/auth/login` | Public | `{ email, password }` -> `200 { token, user }` |
-| `GET /api/matches` | Public | `{ matches: [...] }` (always includes live `"demo"` match) |
-| `GET /api/matches/:id/balls?since=<seq>` | Public | `{ balls: [...] }` (active-cycle balls strictly after `seq`, ASC) |
-| `WS /ws?matchId=<id>&since=<seq>` | Public | Replays missed `{ type: "ball", seq, ... }` in order before live stream |
-| `POST /api/matches/:id/predictions` | Bearer | `{ innings, over, bucket }` (`0-5`, `6-10`, `11+`), `409` on locked/duplicate |
-| `GET /api/matches/:id/leaderboard` | Public | `{ leaderboard: [...], currentUser }` |
-| `POST /api/matches/:id/chat` | Bearer | `{ text }` -> `429` (`>5 / 10s`), `422` (abusive), `201` + WS fan-out |
-| `POST /api/matches/:id/ask` | Public | `{ question }` -> `{ answer, grounded, supported, verifiedNumbers }` |
-| `POST /api/matches/:id/simulate` | Admin | Supports `step` (random or deterministic override), `step_over`, `pause`, `resume`, `reset` |
-| `GET /api/real/series \| matches \| players/:id` | Public | BigBallsData live/historical series, scorecards, H2H, weather & career profiles |
-| `GET /api/push/vapid-key` & `POST /api/push/subscribe` | Public / Opt Bearer | Web Push VAPID key & wicket alert subscriptions |
+- Node.js 22 or newer
+- pnpm
+- Docker or Podman (for PostgreSQL and Redis)
 
----
+### Local Setup
 
-## Quick Start (Local Development)
+1. Clone the repo and install dependencies:
 
-### 1. Prerequisites & Environment
-- Node.js `>= 22`, `pnpm`, Docker / Podman (for PostgreSQL & Redis)
+   ```bash
+   git clone https://github.com/ajaypratap9/krikbuzz.git
+   cd krikbuzz
+   pnpm install
+   ```
 
-```bash
-cp .env.example .env
-# Add your GROQ_API_KEY and BIGBALLSDATA_API_KEY inside .env
-```
+2. Create your environment file and add your API keys:
 
-### 2. Boot Database & Run Migrations
-```bash
-pnpm install
-docker compose -f infra/docker-compose.yml up -d
-pnpm db:migrate
-pnpm db:seed
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-Seeded demo accounts:
-- **Admin:** `admin@krikbuzz.live` / `Admin@12345`
-- **Fan:** `fan@krikbuzz.live` / `Fan@12345`
+   Set `GROQ_API_KEY` and `BIGBALLSDATA_API_KEY` in `.env`.
 
-### 3. Run API & Frontend in Development
-```bash
-# Terminal 1 (API + WS Hub + demo simulator on :4000)
-pnpm dev:api
+3. Start PostgreSQL and Redis, then run migrations and seed data:
 
-# Terminal 2 (Vite PWA on :5173 with proxy to :4000)
-pnpm dev:web
-```
+   ```bash
+   docker compose -f infra/docker-compose.yml up -d
+   pnpm db:migrate
+   pnpm db:seed
+   ```
 
----
+4. Run the API and the frontend in two terminals:
 
-## Full 2-Instance Clustered Deployment (`G1`)
+   ```bash
+   # Terminal 1 - API and WebSocket hub on port 4000
+   pnpm dev:api
 
-Run **Postgres + Redis + `api-1` + `api-2` + Nginx + Web** on `http://localhost:8080`:
+   # Terminal 2 - frontend on port 5173
+   pnpm dev:web
+   ```
+
+   Open http://localhost:5173 in your browser.
+
+### Useful Scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm dev:api` | Run the API in development mode |
+| `pnpm dev:web` | Run the frontend in development mode |
+| `pnpm build` | Build all workspace packages |
+| `pnpm typecheck` | Type-check all workspace packages |
+| `pnpm db:migrate` | Run database migrations |
+| `pnpm db:seed` | Seed demo data |
+| `pnpm test:unit` | Run unit tests |
+| `pnpm test:contract` | Run API contract tests |
+| `pnpm test:load` | Run the WebSocket load test |
+| `pnpm test:all` | Run all test suites |
+
+## Deployment
+
+The live app runs on Render: https://krikbuzzbyajay.onrender.com/
+
+The `render.yaml` blueprint in this repo sets up the web service along with PostgreSQL and Redis. Set `GROQ_API_KEY` and `BIGBALLSDATA_API_KEY` as environment variables in the Render dashboard before deploying.
+
+For a two-instance setup behind Nginx, use the cluster compose file:
 
 ```bash
 docker compose -f infra/docker-compose.cluster.yml up --build -d
 ```
 
-Nginx balances `/api/*` and WebSocket `/ws` upgrades across `api-1` and `api-2` using `least_conn`, while Redis Pub/Sub synchronizes all rooms and `kb:sim:leader:demo` keeps the live `demo` loop single-leader.
+This runs PostgreSQL, Redis, two API instances, Nginx, and the web app on http://localhost:8080. Redis Pub/Sub keeps both API instances in sync.
 
----
+## Architecture
 
-## Verification & Benchmark Results
+See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and notes on the reconnect replay design, the AI answer checking, and the scaling plan.
 
-Run all automated suites after building:
+## Author
 
-```bash
-pnpm -r build
-pnpm typecheck
-pnpm test:all
-```
+**Ajay Pratap Singh** — [@ajaypratap9](https://github.com/ajaypratap9)
 
-Observed results across the full verification suite:
-- **Unit Tests (`pnpm test:unit`):** `4` files, `13 / 13` tests passed (cricket rules/edge cases, auth/RBAC, WS replay buffer deduplication, Tier-1 moderation, AI Fact-Sheet & Post-LLM numeric verifier).
-- **Contract Tests (`pnpm test:contract`):** `3` files, `8 / 8` tests passed against live PostgreSQL + Redis (health, RBAC, over-lock on wide, duplicate prediction `409`, `10/3/0` scoring, REST & WS `?since=` replay, chat `429`/`422`, async commentary `<1s` non-blocking delivery, G2 3-highlight summary, grounded Ask + refusal, VAPID Web Push).
-- **50-Client Multi-Instance WS Benchmark (`pnpm test:load`):** Spawned two real API processes (`api-1` on `:4101` & `api-2` on `:4102`) sharing PostgreSQL + Redis with 50 concurrent WebSocket clients (`25` per instance) + mid-stream cross-instance `?since=` reconnects:
-  - `250` ball deliveries measured across 50 clients: **`p50 < 20ms`**, **`p95 < 35ms`**, **`max < 40ms`** (observed `p50 = 17.4ms`, `p95 = 28.7ms`, `max = 29.2ms` — over **30x faster** than the `1,000ms` SLA), with zero gaps and zero duplicates on reconnect.
+## License
 
----
-
-## One-Click / Cloud Production Deployment
-
-### Option A: Render (Unified Web + Postgres + Redis via `render.yaml`)
-1. Push repository to GitHub (already configured).
-2. In Render Dashboard -> **New +** -> **Blueprint** -> connect `ajaypratap9/krikbuzz`.
-3. Render provisions `krikbuzz-db` (PostgreSQL), `krikbuzz-redis`, and builds `./Dockerfile` as web service `krikbuzzbyajay` (`https://krikbuzzbyajay.onrender.com`).
-4. Set secret env vars `GROQ_API_KEY` and `BIGBALLSDATA_API_KEY` -> Deploy!
-
-### Option B: Railway (Auto-detects root `Dockerfile`)
-1. **New Project** -> **Deploy from GitHub repo** (`ajaypratap9/krikbuzz`).
-2. Add **PostgreSQL** and **Redis** plugins in the same project.
-3. Set `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `GROQ_API_KEY`, `BIGBALLSDATA_API_KEY`, `NODE_ENV=production`, `SERVE_WEB=1`.
-
-### Option C: VPS / Cloud VM (2-Instance Cluster with Nginx)
-```bash
-git clone https://github.com/ajaypratap9/krikbuzz.git && cd krikbuzz
-cp .env.example .env  # Fill JWT_SECRET, GROQ_API_KEY, BIGBALLSDATA_API_KEY
-docker compose -f infra/docker-compose.cluster.yml up --build -d
-```
-
----
-
-## Architecture & Walkthrough Reference
-
-See **[ARCHITECTURE.md](./ARCHITECTURE.md)** for full Mermaid architecture/sequence diagrams and detailed walkthrough explanations covering:
-1. **Zero-gap reconnect replay** (`Buffer-During-Replay` + Redis `ZSET` + watermark deduplication)
-2. **Zero-hallucination AI** (`MatchFactSheet` + `verifyGroundedNumbers` + refusal boundaries)
-3. **What breaks first at 100,000 concurrent fans** and the phased production scaling roadmap.
+This project is licensed under the [MIT License](LICENSE).
