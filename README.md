@@ -140,7 +140,7 @@ Observed results across the full verification suite:
 ### Option A: Render (Unified Web + Postgres + Redis via `render.yaml`)
 1. Push repository to GitHub (already configured).
 2. In Render Dashboard -> **New +** -> **Blueprint** -> connect `ajaypratap9/krikbuzz`.
-3. Render provisions `krikbuzz-db` (PostgreSQL), `krikbuzz-redis`, and builds `./Dockerfile`.
+3. Render provisions `krikbuzz-db` (PostgreSQL), `krikbuzz-redis`, and builds `./Dockerfile` as web service `krikbuzzbyajay` (`https://krikbuzzbyajay.onrender.com`).
 4. Set secret env vars `GROQ_API_KEY` and `BIGBALLSDATA_API_KEY` -> Deploy!
 
 ### Option B: Railway (Auto-detects root `Dockerfile`)
