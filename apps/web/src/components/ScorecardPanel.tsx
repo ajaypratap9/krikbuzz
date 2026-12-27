@@ -19,7 +19,7 @@ export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
 
   if (!inn) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-6 text-center text-sm text-[#71717A]">
         Scorecard data is not available yet.
       </div>
     );
@@ -35,31 +35,31 @@ export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
               key={item.inningsNumber}
               type="button"
               onClick={() => setSelectedInn(item.inningsNumber)}
-              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold transition ${
+              className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold transition ${
                 inn.inningsNumber === item.inningsNumber
-                  ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-                  : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'
+                  ? 'bg-[#18181B] text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)]'
+                  : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#D4D4D8] hover:text-[#18181B]'
               }`}
             >
               {item.battingTeam.shortName} • {item.runs}/{item.wickets} ({item.overs})
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-400">Click any player name to view BigBallsData career stats</p>
+        <p className="text-xs text-[#71717A]">Click any player name to view BigBallsData career stats</p>
       </div>
 
       {/* Batting Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/60">
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-4 py-3">
-          <h3 className="text-sm font-bold text-white">{inn.battingTeam.name} Batting</h3>
-          <span className="font-mono-num text-xs text-emerald-300">
+      <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+        <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
+          <h3 className="font-head text-sm font-bold text-[#111111]">{inn.battingTeam.name} Batting</h3>
+          <span className="font-mono-num text-xs font-semibold text-[#059669]">
             {inn.runs}/{inn.wickets} ({inn.overs} ov • CRR {inn.runRate.toFixed(2)})
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="border-b border-slate-800/80 text-[11px] uppercase tracking-wider text-slate-400">
+            <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA]/60 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
               <tr>
                 <th className="px-4 py-2.5">Batter</th>
                 <th className="px-3 py-2.5 text-right">R</th>
@@ -69,32 +69,32 @@ export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
                 <th className="px-4 py-2.5 text-right">SR</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {inn.batters.map((b) => {
                 const isAtCrease = b.playerId === inn.strikerId || b.playerId === inn.nonStrikerId;
                 return (
-                  <tr key={b.playerId} className="hover:bg-slate-800/30">
+                  <tr key={b.playerId} className="hover:bg-[#FAFAFA] transition-colors">
                     <td className="px-4 py-2.5">
                       <button
                         type="button"
                         onClick={() => onSelectPlayer(b.playerId, b.name)}
-                        className="inline-flex items-center gap-1.5 font-semibold text-slate-100 hover:text-emerald-300 transition"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#18181B] hover:text-[#059669] transition"
                       >
                         <span>
                           {b.name}
-                          {b.playerId === inn.strikerId && <span className="ml-1 text-emerald-400">*</span>}
+                          {b.playerId === inn.strikerId && <span className="ml-1 text-[#059669]">*</span>}
                         </span>
-                        <ExternalLink className="h-3 w-3 opacity-50" />
+                        <ExternalLink className="h-3 w-3 text-[#A1A1AA]" />
                       </button>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[#71717A]">
                         {b.isOut ? b.dismissalText : isAtCrease ? 'not out' : b.dismissalText ?? 'not out'}
                       </div>
                     </td>
-                    <td className="font-mono-num px-3 py-2.5 text-right font-bold text-white">{b.runs}</td>
-                    <td className="font-mono-num px-3 py-2.5 text-right text-slate-300">{b.balls}</td>
-                    <td className="font-mono-num px-3 py-2.5 text-right text-slate-300">{b.fours}</td>
-                    <td className="font-mono-num px-3 py-2.5 text-right text-slate-300">{b.sixes}</td>
-                    <td className="font-mono-num px-4 py-2.5 text-right text-slate-300">
+                    <td className="font-mono-num px-3 py-2.5 text-right font-bold text-[#111111]">{b.runs}</td>
+                    <td className="font-mono-num px-3 py-2.5 text-right text-[#52525B]">{b.balls}</td>
+                    <td className="font-mono-num px-3 py-2.5 text-right text-[#52525B]">{b.fours}</td>
+                    <td className="font-mono-num px-3 py-2.5 text-right text-[#52525B]">{b.sixes}</td>
+                    <td className="font-mono-num px-4 py-2.5 text-right text-[#52525B]">
                       {b.strikeRate.toFixed(1)}
                     </td>
                   </tr>
@@ -104,26 +104,26 @@ export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
           </table>
         </div>
 
-        <div className="border-t border-slate-800/80 bg-slate-950/40 px-4 py-2.5 flex flex-wrap justify-between gap-2 text-xs text-slate-300">
+        <div className="border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2.5 flex flex-wrap justify-between gap-2 text-xs text-[#52525B]">
           <span>
-            Extras: <strong className="font-mono-num text-white">{inn.extras.total}</strong> (WD{' '}
+            Extras: <strong className="font-mono-num text-[#111111]">{inn.extras.total}</strong> (WD{' '}
             {inn.extras.wides}, NB {inn.extras.noBalls}, B {inn.extras.byes}, LB {inn.extras.legByes})
           </span>
-          <span className="font-mono-num font-semibold text-white">
+          <span className="font-mono-num font-bold text-[#111111]">
             Total: {inn.runs}/{inn.wickets} ({inn.overs} ov)
           </span>
         </div>
       </div>
 
       {/* Bowling Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/60">
-        <div className="border-b border-slate-800 bg-slate-900/90 px-4 py-3">
-          <h3 className="text-sm font-bold text-white">{inn.bowlingTeam.name} Bowling</h3>
+      <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+        <div className="border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
+          <h3 className="font-head text-sm font-bold text-[#111111]">{inn.bowlingTeam.name} Bowling</h3>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="border-b border-slate-800/80 text-[11px] uppercase tracking-wider text-slate-400">
+            <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA]/60 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
               <tr>
                 <th className="px-4 py-2.5">Bowler</th>
                 <th className="px-3 py-2.5 text-right">O</th>
@@ -135,28 +135,28 @@ export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
                 <th className="px-4 py-2.5 text-right">ECON</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {inn.bowlers.map((bw) => (
-                <tr key={bw.playerId} className="hover:bg-slate-800/30">
+                <tr key={bw.playerId} className="hover:bg-[#FAFAFA] transition-colors">
                   <td className="px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => onSelectPlayer(bw.playerId, bw.name)}
-                      className="inline-flex items-center gap-1.5 font-semibold text-slate-100 hover:text-emerald-300 transition"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#18181B] hover:text-[#059669] transition"
                     >
                       <span>{bw.name}</span>
-                      <ExternalLink className="h-3 w-3 opacity-50" />
+                      <ExternalLink className="h-3 w-3 text-[#A1A1AA]" />
                     </button>
                   </td>
-                  <td className="font-mono-num px-3 py-2.5 text-right text-slate-300">{bw.overs}</td>
-                  <td className="font-mono-num px-3 py-2.5 text-right text-slate-300">{bw.maidens}</td>
-                  <td className="font-mono-num px-3 py-2.5 text-right text-slate-300">{bw.runs}</td>
-                  <td className="font-mono-num px-3 py-2.5 text-right font-bold text-emerald-300">
+                  <td className="font-mono-num px-3 py-2.5 text-right text-[#52525B]">{bw.overs}</td>
+                  <td className="font-mono-num px-3 py-2.5 text-right text-[#52525B]">{bw.maidens}</td>
+                  <td className="font-mono-num px-3 py-2.5 text-right text-[#52525B]">{bw.runs}</td>
+                  <td className="font-mono-num px-3 py-2.5 text-right font-bold text-[#059669]">
                     {bw.wickets}
                   </td>
-                  <td className="font-mono-num px-3 py-2.5 text-right text-slate-400">{bw.wides}</td>
-                  <td className="font-mono-num px-3 py-2.5 text-right text-slate-400">{bw.noBalls}</td>
-                  <td className="font-mono-num px-4 py-2.5 text-right text-slate-200">
+                  <td className="font-mono-num px-3 py-2.5 text-right text-[#71717A]">{bw.wides}</td>
+                  <td className="font-mono-num px-3 py-2.5 text-right text-[#71717A]">{bw.noBalls}</td>
+                  <td className="font-mono-num px-4 py-2.5 text-right font-medium text-[#18181B]">
                     {bw.economy.toFixed(2)}
                   </td>
                 </tr>
@@ -168,21 +168,21 @@ export function ScorecardPanel({ scoreboard, onSelectPlayer }: Props) {
 
       {/* Fall of Wickets */}
       {inn.fallOfWickets.length > 0 && (
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
-          <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+          <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#71717A]">
             Fall of Wickets
           </h3>
           <div className="flex flex-wrap gap-2">
             {inn.fallOfWickets.map((f) => (
               <div
                 key={f.wicketNumber}
-                className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-1.5 text-xs"
+                className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs"
               >
-                <span className="font-mono-num font-bold text-red-400">
+                <span className="font-mono-num font-bold text-red-600">
                   {f.score}/{f.wicketNumber}
                 </span>{' '}
-                <span className="text-slate-200">{f.batterName}</span>{' '}
-                <span className="font-mono-num text-slate-500">({f.overText} ov)</span>
+                <span className="font-medium text-[#18181B]">{f.batterName}</span>{' '}
+                <span className="font-mono-num text-[#71717A]">({f.overText} ov)</span>
               </div>
             ))}
           </div>

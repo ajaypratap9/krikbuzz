@@ -203,9 +203,9 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B0F17] text-slate-100 pb-24 md:pb-10">
-      {/* Top Broadcast Navbar */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0B0F17]/90 backdrop-blur-xl">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#18181B] pb-24 md:pb-12">
+      {/* Top Light SaaS Header (BeUnwrapd 80% white glass + crisp #E4E4E7 hairline) */}
+      <header className="sticky top-0 z-40 border-b border-[#E4E4E7]/90 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
           <button
             type="button"
@@ -215,44 +215,44 @@ export function App() {
             <img
               src="/brand/krikbuzz-logo.svg"
               alt="Krikbuzz Live Logo"
-              className="h-9 w-9 rounded-xl shadow-lg shadow-emerald-500/10"
+              className="h-9 w-9 rounded-xl shadow-[0_1px_2px_0_rgba(0,0,0,0.08)]"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-extrabold tracking-tight text-white sm:text-lg">
-                  Krikbuzz<span className="text-emerald-400">Live</span>
+                <span className="font-head text-base font-bold tracking-tight text-[#111111] sm:text-lg">
+                  Krikbuzz<span className="text-[#059669]">Live</span>
                 </span>
-                <span className="hidden rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 lg:inline">
+                <span className="hidden rounded-full border border-[#A5F3FC] bg-[#CFFAFE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#155E75] lg:inline">
                   Broadcast AI
                 </span>
               </div>
-              <p className="hidden text-[11px] text-slate-400 sm:block">
+              <p className="hidden text-[11px] text-[#71717A] sm:block">
                 Sub-second WebSocket Cricket Engine
               </p>
             </div>
           </button>
 
           <div className="flex items-center gap-2">
-            {/* Permanent Live Demo Match Quick Button */}
+            {/* Permanent Live Demo Match Pill */}
             <button
               type="button"
               onClick={jumpToLiveDemo}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
                 matchId === 'demo' && activeTab === 'live'
-                  ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
-                  : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-400/50 hover:text-emerald-300'
+                  ? 'border-[#A7F3D0] bg-[#D1FAE5] text-[#047857]'
+                  : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:border-[#D4D4D8] hover:text-[#111111]'
               }`}
               title="Jump to always-live Demo match"
             >
-              <Radio className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <Radio className="h-3.5 w-3.5 text-[#059669] animate-pulse" />
               <span>Live Demo</span>
             </button>
 
-            {/* Interactive Demo / Referee Controls Button */}
+            {/* Demo / Referee Simulator Controls */}
             <button
               type="button"
               onClick={openInteractiveDemoControls}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-2.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-3.5 text-xs font-semibold text-[#92400E] hover:bg-[#FDE68A] transition"
               title="Open Referee / Demo Ball Simulator"
             >
               {user?.role === 'admin' ? (
@@ -273,7 +273,7 @@ export function App() {
                   setMatchId(e.target.value);
                   setActiveTab('live');
                 }}
-                className="hidden md:block max-w-[190px] truncate rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:border-emerald-400 focus:outline-none"
+                className="hidden md:block max-w-[190px] truncate rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#18181B] focus:border-[#18181B] focus:outline-none"
               >
                 {matches.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -284,9 +284,9 @@ export function App() {
             )}
 
             {user ? (
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-1.5">
-                <UserCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                <span className="hidden max-w-[90px] truncate text-xs font-semibold text-white sm:inline">
+              <div className="flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5">
+                <UserCircle2 className="h-4 w-4 text-[#059669] shrink-0" />
+                <span className="hidden max-w-[90px] truncate text-xs font-semibold text-[#111111] sm:inline">
                   {user.name}
                 </span>
                 <button
@@ -294,7 +294,7 @@ export function App() {
                   onClick={handleLogout}
                   aria-label="Sign out"
                   title="Sign out"
-                  className="text-slate-400 hover:text-red-300 transition"
+                  className="text-[#71717A] hover:text-red-600 transition"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -303,7 +303,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="min-h-[36px] rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/15"
+                className="min-h-[36px] rounded-full bg-[#18181B] px-4 text-xs font-semibold text-white hover:bg-[#27272A] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] transition"
               >
                 Sign In
               </button>
@@ -314,25 +314,25 @@ export function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto max-w-7xl space-y-5 px-4 pt-5">
-        {/* Error / Cold-Start Reconnect State */}
+        {/* Cold-Start / Error Reconnect Strip */}
         {live.error && (
           <div
             role="alert"
-            className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-4 text-sm text-[#92400E] flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
           >
             <span>{live.error}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={jumpToLiveDemo}
-                className="rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
+                className="rounded-full border border-[#A7F3D0] bg-[#D1FAE5] px-3.5 py-1.5 text-xs font-semibold text-[#047857] hover:bg-[#A7F3D0]"
               >
                 Live Demo
               </button>
               <button
                 type="button"
                 onClick={live.reconnectNow}
-                className="rounded-xl bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold hover:bg-amber-500/30"
+                className="rounded-full bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#27272A]"
               >
                 Retry Now
               </button>
@@ -340,7 +340,7 @@ export function App() {
           </div>
         )}
 
-        {/* Sticky / Hero Scoreboard */}
+        {/* Hero Scoreboard */}
         {live.loading || !live.match || !live.scoreboard ? (
           <ScoreboardSkeleton />
         ) : (
@@ -361,13 +361,13 @@ export function App() {
           />
         )}
 
-        {/* Zero-CLS Live Per-Ball Animated Stadium Stage */}
+        {/* Zero-CLS Live Per-Ball Animated Stage */}
         <BallEventStage latestBall={live.latestBall} />
 
-        {/* Desktop Tab Bar */}
+        {/* Desktop Pill Tab Bar */}
         <nav
           aria-label="Match centre navigation"
-          className="hidden md:flex items-center gap-2 rounded-2xl border border-slate-800/80 bg-slate-900/60 p-1.5"
+          className="hidden md:flex items-center gap-1.5 rounded-2xl border border-[#E4E4E7] bg-white p-1.5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
         >
           {tabs.map((t) => {
             const Icon = t.icon;
@@ -379,10 +379,10 @@ export function App() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.key)}
-                className={`flex flex-1 min-h-[42px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition ${
+                className={`flex flex-1 min-h-[42px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition ${
                   active
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                    : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+                    ? 'bg-[#18181B] text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)]'
+                    : 'text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -439,7 +439,7 @@ export function App() {
       {/* Mobile Bottom Thumb Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-slate-800 bg-[#0B0F17]/95 backdrop-blur-xl md:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-[#E4E4E7] bg-white/95 backdrop-blur-md md:hidden"
       >
         {tabs.map((t) => {
           const Icon = t.icon;
@@ -450,7 +450,7 @@ export function App() {
               type="button"
               onClick={() => setActiveTab(t.key)}
               className={`flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
-                active ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                active ? 'text-[#059669]' : 'text-[#71717A] hover:text-[#18181B]'
               }`}
             >
               <Icon className="h-4 w-4" />

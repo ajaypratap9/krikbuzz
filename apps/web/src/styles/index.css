@@ -1,11 +1,26 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #fafafa;
+    --bg-tertiary: #f4f4f5;
+    --bg-cream: #faf9f6;
+    --text: #111111;
+    --border: #e4e4e7;
+    --font-head: "Space Grotesk", "Inter", sans-serif;
+    --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
   html {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-body);
     scroll-behavior: smooth;
-    background-color: #0b0f17;
-    color: #f8fafc;
+    background-color: #faf9f6;
+    color: #18181b;
+  }
+
+  h1, h2, h3, .font-head {
+    font-family: var(--font-head);
   }
 
   .font-mono-num {
@@ -14,23 +29,23 @@
   }
 }
 
-/* Custom sleek scrollbars */
+/* Crisp Light Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(0, 0, 0, 0.02);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(0, 0, 0, 0.15);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.5);
+  background: rgba(5, 150, 105, 0.45);
 }
 
-/* Shimmer Skeleton Animation */
+/* Light Shimmer Skeleton Animation */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -43,28 +58,28 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(30, 41, 59, 0.55) 25%,
-    rgba(51, 65, 85, 0.8) 50%,
-    rgba(30, 41, 59, 0.55) 75%
+    #f4f4f5 25%,
+    #e4e4e7 50%,
+    #f4f4f5 75%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.5s infinite linear;
+  animation: shimmer 1.4s infinite linear;
 }
 
-/* Smooth Tab & Card Entrance */
+/* Smooth Tab & Card Entrance (0.2s cubic-bezier from Design System) */
 @keyframes panelEnter {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.995);
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-panel-enter {
-  animation: panelEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: panelEnter 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Score Digit Pop */
@@ -73,7 +88,7 @@
     transform: scale(1);
   }
   40% {
-    transform: scale(1.07);
+    transform: scale(1.06);
   }
   100% {
     transform: scale(1);
@@ -81,55 +96,50 @@
 }
 
 .animate-score-pop {
-  animation: scorePop 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: scorePop 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Ball Event Stadium Effects */
+/* Ball Event Broadcast Animations */
 @keyframes boundarySweep {
   0% {
     opacity: 0;
-    transform: translateX(-28px) scale(0.95);
+    transform: translateX(-20px) scale(0.97);
   }
   18% {
     opacity: 1;
-    transform: translateX(0) scale(1.02);
+    transform: translateX(0) scale(1.01);
   }
-  85% {
+  88% {
     opacity: 1;
     transform: translateX(0) scale(1);
   }
   100% {
-    opacity: 0;
-    transform: translateX(18px) scale(0.98);
+    opacity: 0.96;
   }
 }
 
 @keyframes sixShockwave {
   0% {
     opacity: 0;
-    transform: scale(0.75);
+    transform: scale(0.93);
   }
   20% {
     opacity: 1;
-    transform: scale(1.05);
-  }
-  85% {
-    opacity: 1;
-    transform: scale(1);
+    transform: scale(1.02);
   }
   100% {
-    opacity: 0;
-    transform: scale(0.96);
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
 @keyframes wicketShake {
   0%, 100% { transform: translateX(0); }
-  15% { transform: translateX(-6px) rotate(-1deg); }
-  30% { transform: translateX(6px) rotate(1deg); }
-  45% { transform: translateX(-4px); }
-  60% { transform: translateX(4px); }
-  75% { transform: translateX(-2px); }
+  15% { transform: translateX(-5px) rotate(-0.7deg); }
+  30% { transform: translateX(5px) rotate(0.7deg); }
+  45% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
+  75% { transform: translateX(-1px); }
 }
 
 @keyframes stumpLeftFly {
@@ -142,27 +152,27 @@
 }
 
 .animate-boundary-sweep {
-  animation: boundarySweep 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: boundarySweep 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .animate-six-shockwave {
-  animation: sixShockwave 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: sixShockwave 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .animate-wicket-shake {
-  animation: wicketShake 550ms ease-in-out;
+  animation: wicketShake 500ms ease-in-out;
 }
 
 .animate-stump-left {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: stumpLeftFly 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: stumpLeftFly 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-stump-right {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: stumpRightFly 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: stumpRightFly 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
