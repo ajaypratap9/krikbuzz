@@ -60,7 +60,10 @@ describe('Day 3 Contract: Non-Blocking AI Commentary, Grounded Ask, G2 Innings S
     let summaryReceived: { innings: number; highlights: string[] } | null = null;
 
     const ws = new WebSocket(`${wsBaseUrl}/ws?matchId=${matchId}`);
-    await new Promise<void>((resolve) => ws.on('open', () => resolve()));
+    let resolveSnapshot: (() => void) | null = null;
+    const snapshotReady = new Promise<void>((resolve) => {
+      resolveSnapshot = resolve;
+    });
 
     ws.on('message', (raw) => {
       const msg = JSON.parse(raw.toString()) as {
@@ -70,6 +73,9 @@ describe('Day 3 Contract: Non-Blocking AI Commentary, Grounded Ask, G2 Innings S
         innings?: number;
         highlights?: string[];
       };
+      if (msg.type === 'snapshot') {
+        resolveSnapshot?.();
+      }
       if (msg.type === 'ball' && msg.seq === 1) {
         ballDeliveredAt = Date.now();
       }
@@ -80,6 +86,8 @@ describe('Day 3 Contract: Non-Blocking AI Commentary, Grounded Ask, G2 Innings S
         summaryReceived = { innings: msg.innings, highlights: msg.highlights };
       }
     });
+
+    await snapshotReady;
 
     // Simulate 6 balls to complete 1-over Innings 1 (4, 6, 1, 0, 2, 4 -> 17 runs, top scorer ~10+)
     const started = Date.now();

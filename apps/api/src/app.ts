@@ -1,5 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { env } from './config/env.js';
@@ -81,6 +85,27 @@ export async function buildApp(options: AppBuildOptions = {}): Promise<FastifyIn
   await app.register(aiRoutes);
   await app.register(pushRoutes);
   await app.register(realDataRoutes);
+
+  // Serve built React PWA when running as a unified container or SERVE_WEB=1
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const webDistDir = path.resolve(currentDir, '../../web/dist');
+  const shouldServeWeb =
+    env.SERVE_WEB === '1' || (env.NODE_ENV === 'production' && env.SERVE_WEB !== '0');
+
+  if (shouldServeWeb && fs.existsSync(webDistDir)) {
+    await app.register(fastifyStatic, {
+      root: webDistDir,
+      prefix: '/',
+      wildcard: false,
+    });
+
+    app.setNotFoundHandler((request, reply) => {
+      if (request.url.startsWith('/api/') || request.url.startsWith('/ws')) {
+        return reply.code(404).send({ error: 'Not found', code: 'not_found' });
+      }
+      return reply.sendFile('index.html');
+    });
+  }
 
   return app;
 }
