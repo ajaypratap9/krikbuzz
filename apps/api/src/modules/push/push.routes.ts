@@ -5,13 +5,23 @@ import { optionalAuth } from '../auth/auth.guard.js';
 import {
   deletePushSubscription,
   getOrCreateVapidKeys,
+  getSubscribedMatch,
   savePushSubscription,
 } from './push.service.js';
 
 export async function pushRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/push/vapid-key', async (_request, reply) => {
     const keys = await getOrCreateVapidKeys();
-    return reply.code(200).send({ publicKey: keys.publicKey });
+    return reply.header('Cache-Control', 'no-store').code(200).send({ publicKey: keys.publicKey });
+  });
+
+  app.post('/api/push/status', async (request, reply) => {
+    const { endpoint, auth } = z.object({
+      endpoint: z.string().url(), auth: z.string().min(1),
+    }).parse(request.body);
+    return reply.header('Cache-Control', 'no-store').send({
+      matchId: await getSubscribedMatch(endpoint, auth),
+    });
   });
 
   app.post(

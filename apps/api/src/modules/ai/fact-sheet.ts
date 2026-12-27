@@ -354,7 +354,7 @@ export function synthesizeDeterministicAnswer(
   const q = question.toLowerCase();
 
   // Top scorer / batting leader
-  if (/\b(top\s*scor|highest\s*(?:run|scor)|most\s*runs|leading\s*run|best\s*bat)\b/.test(q)) {
+  if (/\b(top\s*scorer?|highest\s*(?:runs?|scorer?)|most\s*runs|leading\s*run|best\s*bat)\b/.test(q)) {
     const ts = sheet.topScorer;
     if (!ts) {
       return { answer: 'No batter statistics are recorded yet.', supported: false, citedNumbers: [] };
@@ -365,7 +365,7 @@ export function synthesizeDeterministicAnswer(
   }
 
   // Top bowler / wickets
-  if (/\b(top\s*bowl|most\s*wickets|leading\s*wicket|best\s*bowl|wicket\s*taker)\b/.test(q)) {
+  if (/\b(top\s*bowler|most\s*wickets|leading\s*wicket|best\s*bowl|wicket\s*taker)\b/.test(q)) {
     const tb = sheet.topBowler;
     if (!tb) {
       return { answer: 'No bowling figures are recorded yet.', supported: false, citedNumbers: [] };

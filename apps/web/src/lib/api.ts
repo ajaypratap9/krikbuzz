@@ -171,10 +171,12 @@ export const api = {
       supported: boolean;
       source: string;
       verifiedNumbers: string[];
+      cached?: boolean;
     }>(`/api/matches/${encodeURIComponent(matchId)}/ask`, {
       method: 'POST',
       token,
       body: JSON.stringify({ question }),
+      signal: AbortSignal.timeout(20000),
     }),
 
   simulate: (
@@ -269,17 +271,25 @@ export const api = {
     ),
 
   // Web Push endpoints
-  pushVapidKey: () => requestJson<{ publicKey: string }>('/api/push/vapid-key'),
+  pushVapidKey: () => requestJson<{ publicKey: string }>('/api/push/vapid-key', {
+    cache: 'no-store', signal: AbortSignal.timeout(10000),
+  }),
+  pushStatus: (endpoint: string, auth: string) =>
+    requestJson<{ matchId: string | null }>('/api/push/status', {
+      method: 'POST', body: JSON.stringify({endpoint, auth}), signal: AbortSignal.timeout(10000),
+    }),
   pushSubscribe: (matchId: string, subscription: PushSubscriptionJSON, token?: string | null) =>
     requestJson<{ ok: boolean }>('/api/push/subscribe', {
       method: 'POST',
       token,
       body: JSON.stringify({ matchId, subscription }),
+      signal: AbortSignal.timeout(10000),
     }),
   pushUnsubscribe: (endpoint: string) =>
     requestJson<{ ok: boolean }>('/api/push/unsubscribe', {
       method: 'DELETE',
       body: JSON.stringify({ endpoint }),
+      signal: AbortSignal.timeout(10000),
     }),
 };
 

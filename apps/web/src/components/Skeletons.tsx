@@ -1,20 +1,7 @@
 export function ScoreboardSkeleton() {
-  return (
-    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
-      <div className="flex items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="skeleton-shimmer h-4 w-32 rounded-full" />
-          <div className="skeleton-shimmer h-6 w-56 rounded-lg" />
-        </div>
-        <div className="skeleton-shimmer h-8 w-28 rounded-full" />
-      </div>
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="skeleton-shimmer h-28 rounded-2xl" />
-        <div className="skeleton-shimmer h-28 rounded-2xl" />
-        <div className="skeleton-shimmer h-28 rounded-2xl" />
-      </div>
-    </div>
-  );
+  return <div role="status" aria-label="Loading score" className="match-loading">
+    <div className="skeleton-shimmer" /><div className="skeleton-shimmer" />
+  </div>;
 }
 
 export function FeedSkeleton() {

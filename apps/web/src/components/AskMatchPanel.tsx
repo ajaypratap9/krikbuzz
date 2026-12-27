@@ -1,9 +1,10 @@
-import { Bot, CheckCircle2, Mic, MicOff, Send, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { Bot, LoaderCircle, Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiClientError } from '../lib/api';
 
 interface Props {
   matchId: string;
+  matchTitle: string;
   token: string | null;
 }
 
@@ -14,7 +15,7 @@ interface AskEntry {
   grounded: boolean;
   supported: boolean;
   source: string;
-  verifiedNumbers: string[];
+  cached?: boolean;
 }
 
 interface SpeechRecognitionCtor {
@@ -31,14 +32,14 @@ interface SpeechRecognitionCtor {
 }
 
 const SAMPLE_QUESTIONS = [
+  'Who is batting now?',
   'Who is the top scorer?',
-  'Who has taken the most wickets?',
-  'How many extras so far?',
   'What is the current score and target?',
-  'What was the fastest bowling speed in km/h?',
+  'How does DRS work?',
+  'LBW ka rule kya hai?',
 ];
 
-export function AskMatchPanel({ matchId, token }: Props) {
+export function AskMatchPanel({ matchId, matchTitle, token }: Props) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
@@ -47,22 +48,46 @@ export function AskMatchPanel({ matchId, token }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const recRef = useRef<InstanceType<SpeechRecognitionCtor> | null>(null);
 
+  const mounted = useRef(false);
+  const speaking = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const rec = recRef.current;
+      if (rec) {
+        rec.onresult = rec.onend = rec.onerror = null;
+        rec.stop();
+      }
+      if (speaking.current) window.speechSynthesis?.cancel();
+    };
+  }, []);
+
   const SpeechRec =
     typeof window !== 'undefined'
-      ? ((window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor })
-          .SpeechRecognition ||
-          (window as unknown as { webkitSpeechRecognition?: SpeechRecognitionCtor })
-            .webkitSpeechRecognition)
+      ? (
+          window as unknown as {
+            SpeechRecognition?: SpeechRecognitionCtor;
+            webkitSpeechRecognition?: SpeechRecognitionCtor;
+          }
+        ).SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: SpeechRecognitionCtor })
+          .webkitSpeechRecognition
       : undefined;
 
   async function askQuestion(qText: string) {
     const clean = qText.trim();
-    if (!clean || loading) return;
+    if (loading) return;
+    if (clean.length < 2 || clean.length > 400) {
+      setErrorMsg('Ask a question between 2 and 400 characters.');
+      return;
+    }
 
     setLoading(true);
     setErrorMsg(null);
     try {
       const res = await api.askMatch(matchId, clean, token);
+      if (!mounted.current) return;
       const entry: AskEntry = {
         id: `${Date.now()}`,
         question: clean,
@@ -70,12 +95,13 @@ export function AskMatchPanel({ matchId, token }: Props) {
         grounded: res.grounded,
         supported: res.supported,
         source: res.source,
-        verifiedNumbers: res.verifiedNumbers,
+        cached: res.cached,
       };
       setHistory((prev) => [entry, ...prev]);
-      setQuestion('');
+      setQuestion((value) => (value.trim() === clean ? '' : value));
 
       if (speakReplies && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        speaking.current = true;
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(res.answer);
         utter.rate = 1.04;
@@ -110,7 +136,10 @@ export function AskMatchPanel({ matchId, token }: Props) {
         void askQuestion(transcript);
       }
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = () => {
+      setListening(false);
+      setErrorMsg('Voice input failed. Check microphone permission or type your question.');
+    };
     rec.onend = () => setListening(false);
 
     recRef.current = rec;
@@ -124,23 +153,27 @@ export function AskMatchPanel({ matchId, token }: Props) {
   }
 
   return (
-    <div className="animate-panel-enter space-y-4">
-      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+    <div className="ask-panel animate-panel-enter space-y-4">
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3 sm:p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#059669]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#6137de]">
               <Bot className="h-4 w-4" />
-              <span>Groq AI • Postgres Fact-Sheet + Numeric Guardrail</span>
+              <span>Ask AI</span>
             </div>
-            <h2 className="font-head mt-1 text-lg font-bold text-[#111111]">Ask the Match</h2>
+            <h2 className="font-head mt-1 text-lg font-bold text-[#111111]">{matchTitle}</h2>
             <p className="mt-0.5 text-xs text-[#71717A]">
-              Every statistic is verified against live PostgreSQL data. Unrecorded metrics (speed, weather, future winners) are strictly refused.
+              Ask about this match, cricket rules, players or history. English, Hindi and Hinglish
+              welcome.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => setSpeakReplies((v) => !v)}
+            onClick={() => {
+              if (speakReplies) window.speechSynthesis?.cancel();
+              setSpeakReplies(!speakReplies);
+            }}
             aria-pressed={speakReplies}
             className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
               speakReplies
@@ -159,8 +192,9 @@ export function AskMatchPanel({ matchId, token }: Props) {
             <button
               key={q}
               type="button"
+              disabled={loading || listening}
               onClick={() => void askQuestion(q)}
-              className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-1.5 text-xs font-medium text-[#52525B] hover:border-[#059669] hover:bg-[#ECFDF5] hover:text-[#047857] transition"
+              className="min-w-0 max-w-full rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-1.5 text-xs font-medium text-[#52525B] hover:border-[#6137de] hover:bg-[#f5f2ff] hover:text-[#6137de] transition"
             >
               {q}
             </button>
@@ -168,9 +202,10 @@ export function AskMatchPanel({ matchId, token }: Props) {
         </div>
 
         {/* Prompt + Voice Input */}
-        <form onSubmit={handleSubmit} className="mt-4 flex gap-2">
+        <form onSubmit={handleSubmit} className="ask-form mt-4" aria-busy={loading}>
           <button
             type="button"
+            disabled={loading}
             onClick={handleVoiceToggle}
             aria-label={listening ? 'Stop voice listening' : 'Ask using voice microphone'}
             className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition ${
@@ -185,27 +220,32 @@ export function AskMatchPanel({ matchId, token }: Props) {
 
           <input
             type="text"
+            aria-label="Cricket question"
+            maxLength={400}
+            minLength={2}
+            required
+            enterKeyHint="send"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder={
-              listening
-                ? 'Listening... speak your cricket question'
-                : 'Ask about top scorer, extras, wickets, run rate...'
-            }
-            className="min-h-[44px] flex-1 rounded-full border border-[#D4D4D8] bg-[#FAF9F6] px-4 text-sm text-[#111111] placeholder-[#A1A1AA] focus:border-[#18181B] focus:bg-white focus:outline-none"
+            placeholder={listening ? 'Listening…' : 'Ask about cricket…'}
+            className="min-h-[44px] w-full min-w-0 rounded-full border border-[#D4D4D8] bg-[#f8f8fc] px-3 text-base sm:text-sm text-[#111111] placeholder-[#71717a] focus:border-[#6137de] focus:bg-white"
           />
-
           <button
             type="submit"
-            disabled={loading}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#06B6D4] px-5 text-xs font-semibold text-[#09090B] hover:bg-[#0891B2] hover:text-white disabled:opacity-50 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] transition"
+            disabled={loading || listening || question.trim().length < 2}
+            aria-label={loading ? 'Asking' : 'Ask'}
+            className="ask-submit inline-flex min-h-[44px] justify-center items-center gap-1.5 rounded-full bg-[#6137de] px-4 text-sm font-semibold text-white hover:bg-[#4821be] disabled:opacity-60 transition"
           >
-            <Send className="h-4 w-4" />
-            <span>{loading ? 'Analyzing...' : 'Ask'}</span>
+            {loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            <span>Ask</span>
           </button>
         </form>
 
-        {errorMsg && <p className="mt-2.5 text-xs font-medium text-red-600">{errorMsg}</p>}
+        {errorMsg && (
+          <p role="alert" className="mt-2.5 text-xs font-medium text-red-600">
+            {errorMsg}
+          </p>
+        )}
       </div>
 
       {/* Loading Skeleton */}
@@ -217,10 +257,10 @@ export function AskMatchPanel({ matchId, token }: Props) {
       )}
 
       {/* Grounded Answers History */}
-      <div className="space-y-3">
+      <div aria-live="polite" className="space-y-3">
         {history.length === 0 && !loading ? (
           <div className="rounded-2xl border border-dashed border-[#D4D4D8] bg-white p-8 text-center text-sm text-[#71717A]">
-            Tap a suggested question or use the microphone to query live match facts.
+            Select a suggestion, type a question or use the microphone.
           </div>
         ) : (
           history.map((item) => (
@@ -231,38 +271,21 @@ export function AskMatchPanel({ matchId, token }: Props) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold text-[#18181B]">Q: {item.question}</p>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                    item.supported
-                      ? 'border-[#A7F3D0] bg-[#D1FAE5] text-[#047857]'
-                      : 'border-[#FCD34D] bg-[#FEF3C7] text-[#92400E]'
-                  }`}
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.supported ? 'bg-[#f2eeff] text-[#5126c9]' : 'bg-amber-50 text-amber-900'}`}
                 >
-                  {item.supported ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : (
-                    <ShieldAlert className="h-3 w-3" />
-                  )}
-                  {item.supported ? `Verified Grounded (${item.source})` : 'Guardrail Refusal'}
+                  {item.source === 'groq-cricket'
+                    ? 'Groq · Cricket'
+                    : item.source === 'groq-verified'
+                      ? 'Groq · Match'
+                      : item.source === 'deterministic-grounded'
+                        ? 'Scorecard · Local'
+                        : item.grounded
+                          ? 'Outside the scorecard'
+                          : 'AI unavailable'}
+                  {item.cached && ' · Cached'}
                 </span>
               </div>
-
-              <p className="text-sm text-[#52525B] leading-relaxed">{item.answer}</p>
-
-              {item.verifiedNumbers.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
-                    Verified Stats:
-                  </span>
-                  {item.verifiedNumbers.map((num) => (
-                    <span
-                      key={num}
-                      className="font-mono-num rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]"
-                    >
-                      {num}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <p className="text-sm text-[#41414d] whitespace-pre-wrap leading-relaxed">{item.answer}</p>
             </article>
           ))
         )}

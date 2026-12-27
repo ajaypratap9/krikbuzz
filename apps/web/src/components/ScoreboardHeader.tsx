@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { MatchOverview, MatchScoreboard } from '@krikbuzz/shared';
 import { Bell, BellRing, Radio, RefreshCw, WifiOff } from 'lucide-react';
 import type { ConnectionState } from '../hooks/useMatchSocket';
@@ -19,7 +20,7 @@ interface Props {
 }
 
 function ballPillStyle(label: string): string {
-  if (label.startsWith('W') && !label.includes('WD')) {
+  if (label === 'W' || label.startsWith('W+')) {
     return 'bg-red-50 text-red-700 border-red-200';
   }
   if (label === '6' || label.startsWith('6+')) {
@@ -53,14 +54,29 @@ export function ScoreboardHeader({
   onSelectPlayer,
 }: Props) {
   const active = scoreboard.activeSummary;
-  const inn1 = scoreboard.innings[0];
-  const inn2 = scoreboard.innings[1];
+  const innings = scoreboard.innings[scoreboard.currentInnings - 1];
+  const recent = active.recentBalls;
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = strip.current;
+    if (row) row.scrollLeft = row.scrollWidth;
+  }, [lastSeq]);
+  const legal = recent.filter((label) => !/WD|NB/i.test(label)).length;
+  const summary =
+    scoreboard.resultText ||
+    (scoreboard.status === 'innings_break'
+      ? 'Innings break'
+      : scoreboard.currentInnings === 2 && scoreboard.requiredRuns !== null
+        ? active.battingTeamShort +
+          ' need ' +
+          scoreboard.requiredRuns +
+          ' runs from ' +
+          scoreboard.ballsRemaining +
+          ' balls'
+        : active.battingTeamName + ' batting');
 
   return (
-    <section
-      aria-label="Live match scoreboard"
-      className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] sm:p-5"
-    >
+    <section aria-label="Live match scoreboard" className="score-hub">
       {/* Offline Warning Strip */}
       {isOfflineCached && (
         <div
@@ -85,245 +101,178 @@ export function ScoreboardHeader({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717A]">
-            <span className="rounded-full border border-[#A7F3D0] bg-[#D1FAE5] px-2.5 py-0.5 font-semibold text-[#047857]">
-              {scoreboard.format.toUpperCase()} • {match.maxOvers} OV
-            </span>
-            <span className="font-medium text-[#52525B]">Cycle #{match.cycle}</span>
-            {match.venue && <span className="hidden sm:inline">• {match.venue}</span>}
-          </div>
-          <h1 className="font-head mt-1.5 text-lg font-bold tracking-[-0.48px] text-[#111111] sm:text-2xl">
-            {match.title}
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Live Hub Telemetry Badge */}
-          <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${
-              connectionState === 'live'
-                ? 'border-[#A7F3D0] bg-[#D1FAE5] text-[#047857]'
-                : connectionState === 'reconnecting'
-                  ? 'border-[#FCD34D] bg-[#FEF3C7] text-[#92400E]'
-                  : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                connectionState === 'live'
-                  ? 'animate-pulse bg-[#059669]'
-                  : connectionState === 'reconnecting'
-                    ? 'animate-ping bg-[#D97706]'
-                    : 'bg-[#71717A]'
-              }`}
-            />
-            <span className="uppercase tracking-wider">
-              {connectionState === 'live' ? 'LIVE' : connectionState}
-            </span>
-            {instanceId && <span className="hidden opacity-75 sm:inline">• {instanceId}</span>}
-            {latencyMs !== null && <span className="font-mono-num">• {latencyMs}ms</span>}
-            <span className="font-mono-num opacity-75">• #{lastSeq}</span>
-          </div>
-
-          {/* Wicket Push Bell */}
+      <div className="match-hero">
+        <div className="hero-meta">
+          <span className="stream-state" data-state={connectionState}>
+            {connectionState}
+          </span>
+          <span>
+            {scoreboard.format.toUpperCase()} · {match.maxOvers} overs
+          </span>
+          {match.venue && <span className="ground-name">· {match.venue}</span>}
           <button
             type="button"
+            className="alert-toggle"
             disabled={pushBusy}
             onClick={onTogglePush}
             aria-pressed={pushEnabled}
-            title={pushEnabled ? 'Disable wicket push alerts' : 'Enable wicket push notifications'}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-              pushEnabled
-                ? 'border-[#18181B] bg-[#18181B] text-white'
-                : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:border-[#D4D4D8] hover:text-[#18181B]'
-            }`}
+            aria-busy={pushBusy}
+            aria-label={pushEnabled ? 'Disable wicket alerts' : 'Enable wicket alerts'}
+            title="Wicket alerts"
           >
-            {pushEnabled ? <BellRing className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{pushEnabled ? 'Alerts On' : 'Wicket Alerts'}</span>
+            {pushEnabled ? <BellRing size={16} /> : <Bell size={16} />}
+            <span>{pushBusy ? 'Updating…' : pushEnabled ? 'Alerts on' : 'Enable alerts'}</span>
           </button>
+        </div>
+        <h1 title={match.title}>{match.title}</h1>
+        <div className="team-lines" aria-live="polite" aria-atomic="true">
+          {[match.teamA, match.teamB].map((team) => {
+            const played = scoreboard.innings.find((i) => i.battingTeam.id === team.id);
+            const batting = innings?.battingTeam.id === team.id;
+            return (
+              <div key={team.id} className="team-score">
+                <div className="team-title">
+                  {team.shortName}
+                  {batting && scoreboard.status === 'live' && <span>Batting</span>}
+                </div>
+                {played ? (
+                  <>
+                    <strong key={played.runs + '-' + played.wickets}>
+                      {played.runs}/{played.wickets}
+                    </strong>
+                    <small>{played.overs} overs</small>
+                  </>
+                ) : (
+                  <strong className="pending-score">Yet to bat</strong>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="chase" title={summary}>
+          <span>{summary}</span>
+          {active.freeHit && <b>Free hit</b>}
+        </div>
+        <div className="match-rates">
+          <span>
+            Innings <b>{scoreboard.currentInnings}</b>
+          </span>
+          <span>
+            CRR <b>{active.runRate.toFixed(2)}</b>
+          </span>
+          {scoreboard.target !== null && (
+            <span>
+              Target <b>{scoreboard.target}</b>
+            </span>
+          )}
+          {scoreboard.requiredRunRate !== null && scoreboard.status === 'live' && (
+            <span>
+              RRR <b>{scoreboard.requiredRunRate.toFixed(2)}</b>
+            </span>
+          )}
+          {scoreboard.target === null && innings && (
+            <>
+              <span>
+                Extras <b>{innings.extras.total}</b>
+              </span>
+              <span>
+                4s <b>{innings.batters.reduce((n, b) => n + b.fours, 0)}</b>
+              </span>
+              <span>
+                6s <b>{innings.batters.reduce((n, b) => n + b.sixes, 0)}</b>
+              </span>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Main Score + Equation Grid */}
-      <div className="mt-4 grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-        <div className="lg:col-span-5 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#059669]">
-                {active.battingTeamName} • Innings {scoreboard.currentInnings}
-              </p>
-              <div
-                key={`${active.runs}-${active.wickets}-${active.overs}`}
-                aria-live="polite"
-                className="animate-score-pop mt-1 flex items-baseline gap-2.5"
-              >
-                <span className="font-mono-num text-4xl font-bold tracking-tight text-[#111111]">
-                  {active.runs}/{active.wickets}
-                </span>
-                <span className="font-mono-num text-base font-semibold text-[#71717A]">
-                  ({active.overs} ov)
-                </span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <div className="font-mono-num text-xs text-[#71717A]">
-                CRR <span className="font-bold text-[#18181B]">{active.runRate.toFixed(2)}</span>
-              </div>
-              {scoreboard.target !== null && (
-                <div className="font-mono-num mt-0.5 text-xs text-[#D97706]">
-                  Target <span className="font-bold">{scoreboard.target}</span>
-                  {scoreboard.requiredRunRate !== null && scoreboard.status === 'live' && (
-                    <span> • RRR {scoreboard.requiredRunRate.toFixed(2)}</span>
-                  )}
-                </div>
+      <div className="score-details">
+        <div className="crease">
+          <h2>At the crease</h2>
+          <div className="player-line labels">
+            <span>Batter</span>
+            <span>R</span>
+            <span>B</span>
+            <span>4s</span>
+            <span>6s</span>
+            <span>SR</span>
+          </div>
+          {[active.striker, active.nonStriker].map((player, i) => (
+            <div className="player-line" key={i}>
+              {player ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onSelectPlayer(player.playerId, player.name)}
+                    title={player.name}
+                  >
+                    {player.name}
+                    {i === 0 && <b> *</b>}
+                  </button>
+                  <strong>{player.runs}</strong>
+                  <span>{player.balls}</span>
+                  <span>{player.fours}</span>
+                  <span>{player.sixes}</span>
+                  <span>{player.strikeRate.toFixed(1)}</span>
+                </>
+              ) : (
+                <span>—</span>
               )}
             </div>
-          </div>
-
-          {/* Match Status / Chase Equation */}
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            {scoreboard.resultText ? (
-              <span className="rounded-full border border-[#A7F3D0] bg-[#D1FAE5] px-3 py-1 font-bold text-[#047857]">
-                {scoreboard.resultText}
-              </span>
-            ) : scoreboard.status === 'innings_break' ? (
-              <span className="rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-3 py-1 font-semibold text-[#92400E]">
-                Innings Break • {inn2 ? '' : `${scoreboard.innings[0]?.bowlingTeam.shortName} need ${scoreboard.target}`}
-              </span>
-            ) : scoreboard.currentInnings === 2 && scoreboard.requiredRuns !== null ? (
-              <span className="font-medium text-[#52525B]">
-                Need <strong className="font-mono-num text-[#111111]">{scoreboard.requiredRuns}</strong> runs in{' '}
-                <strong className="font-mono-num text-[#111111]">{scoreboard.ballsRemaining}</strong> balls
-              </span>
-            ) : inn1 ? (
-              <span className="text-[#71717A]">
-                Extras {inn1.extras.total} • Boundaries {inn1.batters.reduce((s, b) => s + b.fours, 0)}x4 /{' '}
-                {inn1.batters.reduce((s, b) => s + b.sixes, 0)}x6
-              </span>
-            ) : null}
-
-            {active.freeHit && (
-              <span className="animate-pulse rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-[#B45309]">
-                FREE HIT
-              </span>
-            )}
-          </div>
-
-          {/* Win Probability Meter */}
-          <div className="mt-3.5">
-            <div className="mb-1 flex justify-between text-[11px] font-semibold">
-              <span className="text-[#059669]">
-                {match.teamA.shortName} {scoreboard.winProbability.home}%
-              </span>
-              <span className="text-[#A1A1AA] tracking-wider">WIN PROBABILITY</span>
-              <span className="text-[#0891B2]">
-                {scoreboard.winProbability.away}% {match.teamB.shortName}
-              </span>
-            </div>
-            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#E4E4E7]">
-              <div
-                className="bg-[#059669] transition-all duration-500"
-                style={{ width: `${scoreboard.winProbability.home}%` }}
-              />
-              <div
-                className="bg-[#06B6D4] transition-all duration-500"
-                style={{ width: `${scoreboard.winProbability.away}%` }}
-              />
-            </div>
-          </div>
+          ))}
         </div>
-
-        {/* Active Batters & Bowler */}
-        <div className="lg:col-span-4 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-              <span>At The Crease</span>
-              <span>R (B) • 4s/6s • SR</span>
-            </div>
-            <div className="mt-2.5 space-y-2">
-              {[active.striker, active.nonStriker].map((batter, idx) =>
-                batter ? (
-                  <div key={batter.playerId} className="flex items-center justify-between text-sm">
-                    <button
-                      type="button"
-                      onClick={() => onSelectPlayer(batter.playerId, batter.name)}
-                      className="text-left font-semibold text-[#18181B] hover:text-[#059669] transition underline-offset-4 hover:underline"
-                    >
-                      {batter.name}
-                      {idx === 0 && <span className="ml-1 text-[#059669]">*</span>}
-                    </button>
-                    <span className="font-mono-num text-xs text-[#52525B]">
-                      <strong className="text-sm text-[#111111]">{batter.runs}</strong> ({batter.balls}) •{' '}
-                      {batter.fours}/{batter.sixes} • {batter.strikeRate.toFixed(0)}
-                    </span>
-                  </div>
-                ) : null,
-              )}
-            </div>
+        <div className="bowling-now">
+          <h2>
+            This over <span>#{scoreboard.currentOver}</span>
+            <Radio size={17} />
+          </h2>
+          <div className="ball-strip" ref={strip} aria-label="This over">
+            {recent.map((label, i) => (
+              <span className={ballPillStyle(label)} key={i + '-' + label}>
+                {label}
+              </span>
+            ))}
+            {Array.from({ length: Math.max(0, 6 - legal) }, (_, i) => (
+              <span key={'future' + i} className="to-bowl" />
+            ))}
           </div>
-
-          {active.bowler && (
-            <div className="mt-3 border-t border-[#E4E4E7] pt-2.5 flex items-center justify-between text-sm">
-              <div>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A] block">
-                  Bowling
-                </span>
+          <div className="bowler-line">
+            {active.bowler ? (
+              <>
                 <button
                   type="button"
                   onClick={() => onSelectPlayer(active.bowler!.playerId, active.bowler!.name)}
-                  className="font-semibold text-[#18181B] hover:text-[#059669] transition hover:underline"
+                  title={active.bowler.name}
                 >
                   {active.bowler.name}
                 </button>
-              </div>
-              <span className="font-mono-num text-xs text-[#52525B]">
-                <strong className="text-sm text-[#111111]">
-                  {active.bowler.wickets}/{active.bowler.runs}
-                </strong>{' '}
-                ({active.bowler.overs}) • ECON {active.bowler.economy.toFixed(2)}
-              </span>
-            </div>
-          )}
+                <span>
+                  {active.bowler.wickets}/{active.bowler.runs} ({active.bowler.overs})
+                </span>
+                <span>ECON {active.bowler.economy.toFixed(2)}</span>
+              </>
+            ) : (
+              'Waiting for bowler'
+            )}
+          </div>
         </div>
-
-        {/* This Over + Innings Summary */}
-        <div className="lg:col-span-3 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 flex flex-col justify-between">
+        <div className="probability">
+          <h2>Win probability</h2>
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-                This Over (#{scoreboard.currentOver})
-              </span>
-              <Radio className="h-3.5 w-3.5 text-[#059669]" />
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {active.recentBalls.length === 0 ? (
-                <span className="text-xs text-[#71717A]">New over starting...</span>
-              ) : (
-                active.recentBalls.map((lbl, idx) => (
-                  <span
-                    key={`${lbl}-${idx}`}
-                    className={`font-mono-num inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-1.5 text-xs font-bold shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] ${ballPillStyle(
-                      lbl,
-                    )}`}
-                  >
-                    {lbl}
-                  </span>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="mt-3 border-t border-[#E4E4E7] pt-2.5 flex items-center justify-between text-xs font-medium text-[#71717A]">
             <span>
-              {inn1 ? `${inn1.battingTeam.shortName}: ${inn1.runs}/${inn1.wickets} (${inn1.overs})` : '—'}
+              {match.teamA.shortName} <b>{scoreboard.winProbability.home}%</b>
             </span>
             <span>
-              {inn2 ? `${inn2.battingTeam.shortName}: ${inn2.runs}/${inn2.wickets} (${inn2.overs})` : 'Innings 1'}
+              <b>{scoreboard.winProbability.away}%</b> {match.teamB.shortName}
             </span>
           </div>
+          <div className="probability-track">
+            <i style={{ width: scoreboard.winProbability.home + '%' }} />
+          </div>
+          <small>
+            Cycle #{match.cycle} · {instanceId && instanceId + ' · '}
+            {latencyMs !== null && latencyMs + ' ms · '}#{lastSeq}
+          </small>
         </div>
       </div>
     </section>
