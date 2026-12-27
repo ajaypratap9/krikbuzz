@@ -14,6 +14,8 @@
     "typecheck": "pnpm -r typecheck",
     "test:unit": "vitest run tests/unit",
     "test:contract": "vitest run tests/contract",
+    "test:load": "vitest run tests/load",
+    "test:all": "pnpm test:unit && pnpm test:contract && pnpm test:load",
     "test": "pnpm test:unit",
     "db:migrate": "pnpm --filter @krikbuzz/api db:migrate",
     "db:seed": "pnpm --filter @krikbuzz/api db:seed"

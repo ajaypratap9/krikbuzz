@@ -12,7 +12,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   HOST: z.string().default('0.0.0.0'),
-  INSTANCE_ID: z.string().default('api-1'),
+  INSTANCE_ID: z.string().default(process.env.HOSTNAME || 'api-1'),
+  SERVE_WEB: z.string().optional().default(''),
   DATABASE_URL: z
     .string()
     .min(1)
