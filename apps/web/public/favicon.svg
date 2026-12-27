@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111111"/>
-  <circle cx="32" cy="32" r="17.5" stroke="#059669" stroke-width="3.2"/>
-  <path d="M19 23.5C24.2 27.5 24.2 36.5 19 40.5" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 3" opacity="0.85"/>
-  <path d="M45 23.5C39.8 27.5 39.8 36.5 45 40.5" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 3" opacity="0.85"/>
-  <path d="M15 33H24L28.5 23L34.5 41L39 30L42 33H49.5" stroke="#06B6D4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="49" cy="17" r="3.6" fill="#34D399"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Krikbuzz Live</title>
+  <defs>
+    <linearGradient id="pitch" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#8854ff"/>
+      <stop offset="1" stop-color="#4821de"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#pitch)"/>
+  <path fill="white" d="M18 13h11L25 32l10-10 8 7-9 8 12 15H32L22 39l-3 13H8z"/>
+  <circle cx="45.5" cy="18.5" r="9.5" fill="#d1fd68"/>
+  <path d="M40 10q2 12 14 13M37 13q3 11 14 14" fill="none" stroke="#5229de" stroke-width="1.9"/>
 </svg>

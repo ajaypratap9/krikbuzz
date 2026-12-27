@@ -90,6 +90,19 @@ export function useMatchSocket(matchId: string): LiveMatchState {
     [matchId],
   );
 
+  useEffect(() => {
+    setMatch(null);
+    setScoreboard(null);
+    setLatestBall(null);
+    setBalls([]);
+    setLastOverScoredBanner(null);
+    setChatMessages([]);
+    setLeaderboard([]);
+    setInningsSummaries([]);
+    setOfflineSavedAt(null);
+    setIsOfflineCached(false);
+  }, [matchId]);
+
   // Hydrate immediately from IndexedDB + REST detail on mount / match switch (with auto-retry on cold boot)
   useEffect(() => {
     let cancelled = false;
@@ -252,7 +265,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
             setBalls((prev) => {
               const map = new Map<number, BallEvent>();
               for (const b of prev) {
-                if (b.cycle === msg.match.cycle) map.set(b.seq, b);
+                if (b.matchId === matchId && b.cycle === msg.match.cycle) map.set(b.seq, b);
               }
               for (const b of msg.recentBalls) map.set(b.seq, b);
               return [...map.values()].sort((a, b) => a.seq - b.seq);
@@ -283,7 +296,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
                 : prev,
             );
             setBalls((prev) => {
-              const next = prev.filter((b) => b.cycle === msg.cycle && b.seq !== msg.seq);
+              const next = prev.filter((b) => b.matchId === matchId && b.cycle === msg.cycle && b.seq !== msg.seq);
               next.push(msg);
               next.sort((a, b) => a.seq - b.seq);
               return next.slice(-240);

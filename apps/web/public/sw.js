@@ -1,6 +1,6 @@
-const CACHE_NAME = 'krikbuzz-shell-v1';
+const CACHE_NAME = 'krikbuzz-shell-v3';
 const API_CACHE_NAME = 'krikbuzz-api-v1';
-const SHELL_ASSETS = ['/', '/index.html', '/favicon.svg', '/brand/krikbuzz-logo.svg', '/manifest.webmanifest'];
+const SHELL_ASSETS = ['/', '/index.html', '/favicon.svg', '/brand/krikbuzz-logo.svg', '/manifest.webmanifest', '/brand/ground.webp', '/brand/ball.webp', '/brand/icon-192.png', '/brand/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -16,7 +16,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_NAME && k !== API_CACHE_NAME)
+            .filter((k) => k.startsWith('krikbuzz-shell-') && k !== CACHE_NAME)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -29,7 +29,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/ws')) return;
+  if (url.pathname.startsWith('/ws') || url.pathname.startsWith('/api/push/')) return;
+  // Let Vite handle HMR and development modules without stale shell responses.
+  if (url.port === '5173' && (url.pathname.startsWith('/src/') ||
+      url.pathname.startsWith('/@') || url.pathname.startsWith('/node_modules/') ||
+      req.mode === 'navigate' || url.pathname === '/favicon.svg' ||
+      url.pathname.startsWith('/brand/'))) return;
 
   // Network-first with stale cache fallback for GET /api/* match & scorecard data
   if (url.pathname.startsWith('/api/')) {
@@ -82,24 +87,29 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/brand/krikbuzz-logo.svg',
+      icon: '/brand/icon-192.png',
       badge: '/favicon.svg',
-      tag: `krikbuzz-wicket-${payload.seq || 'live'}`,
+      tag: `krikbuzz-wicket-${payload.matchId}-${payload.cycle}-${payload.seq || 'live'}`,
       renotify: true,
-      data: { url: payload.url || '/' },
+      data: { matchId: payload.matchId || 'demo' },
     }),
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const matchId = event.notification.data?.matchId || 'demo';
+  const targetUrl = new URL('/', self.location.origin);
+  targetUrl.searchParams.set('match', matchId);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ('focus' in client) return client.focus();
+        const url = new URL(client.url);
+        if (url.pathname === '/' && (url.searchParams.get('match') || 'demo') === matchId) {
+          return client.focus();
+        }
       }
-      return self.clients.openWindow(targetUrl);
+      return self.clients.openWindow(targetUrl.href);
     }),
   );
 });

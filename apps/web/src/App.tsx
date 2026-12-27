@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Trophy,
   UserCircle2,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AdminDrawer } from './components/AdminDrawer';
@@ -26,26 +27,19 @@ import { ScorecardPanel } from './components/ScorecardPanel';
 import { ScoreboardHeader } from './components/ScoreboardHeader';
 import { FeedSkeleton, ScoreboardSkeleton } from './components/Skeletons';
 import { useMatchSocket } from './hooks/useMatchSocket';
+import { useWicketAlerts } from './hooks/useWicketAlerts';
 import { api } from './lib/api';
 
 type TabKey = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask' | 'real';
 
 const AUTH_STORAGE_KEY = 'krikbuzz_auth_v1';
 
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
 export function App() {
   const [matches, setMatches] = useState<MatchOverview[]>([]);
-  const [matchId, setMatchId] = useState<string>('demo');
+  const [matchId, setMatchId] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('match');
+    return requested && /^[a-z0-9_-]{1,100}$/i.test(requested) ? requested : 'demo';
+  });
   const [activeTab, setActiveTab] = useState<TabKey>('live');
 
   const [token, setToken] = useState<string | null>(() => {
@@ -68,10 +62,17 @@ export function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [adminDrawerOpen, setAdminDrawerOpen] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState<{ id: string; name: string } | null>(null);
-  const [pushEnabled, setPushEnabled] = useState(false);
-  const [pushBusy, setPushBusy] = useState(false);
-
   const live = useMatchSocket(matchId);
+  const matchTitle = live.match?.id === matchId ? live.match.title : matchId;
+  const { pushEnabled, pushBusy, handleTogglePush, notice, dismissNotice } =
+    useWicketAlerts(matchId, matchTitle, token);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (matchId === 'demo') url.searchParams.delete('match');
+    else url.searchParams.set('match', matchId);
+    window.history.replaceState(window.history.state, '', url);
+  }, [matchId]);
 
   const refreshMatches = () => {
     api
@@ -95,14 +96,6 @@ export function App() {
         localStorage.removeItem(AUTH_STORAGE_KEY);
       });
   }, [token]);
-
-  useEffect(() => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setPushEnabled(Boolean(sub)))
-      .catch(() => undefined);
-  }, []);
 
   function handleAuthenticated(nextToken: string, nextUser: PublicUser) {
     setToken(nextToken);
@@ -158,41 +151,6 @@ export function App() {
     }
   }
 
-  async function handleTogglePush() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      alert('Web Push notifications are not supported in this browser.');
-      return;
-    }
-    setPushBusy(true);
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const existing = await reg.pushManager.getSubscription();
-      if (existing) {
-        await api.pushUnsubscribe(existing.endpoint).catch(() => undefined);
-        await existing.unsubscribe();
-        setPushEnabled(false);
-        return;
-      }
-
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        return;
-      }
-      const { publicKey } = await api.pushVapidKey();
-      const keyBytes = urlBase64ToUint8Array(publicKey);
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: keyBytes as unknown as BufferSource,
-      });
-      await api.pushSubscribe(matchId, sub.toJSON(), token);
-      setPushEnabled(true);
-    } catch {
-      // Ignore user cancellation
-    } finally {
-      setPushBusy(false);
-    }
-  }
-
   const tabs: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
     { key: 'live', label: 'Live', icon: Activity },
     { key: 'scorecard', label: 'Scorecard', icon: ClipboardList },
@@ -203,36 +161,20 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#18181B] pb-24 md:pb-12">
-      {/* Top Light SaaS Header (BeUnwrapd 80% white glass + crisp #E4E4E7 hairline) */}
-      <header className="sticky top-0 z-40 border-b border-[#E4E4E7]/90 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
-          <button
-            type="button"
-            onClick={jumpToLiveDemo}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <img
-              src="/brand/krikbuzz-logo.svg"
-              alt="Krikbuzz Live Logo"
-              className="h-9 w-9 rounded-xl shadow-[0_1px_2px_0_rgba(0,0,0,0.08)]"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-head text-base font-bold tracking-tight text-[#111111] sm:text-lg">
-                  Krikbuzz<span className="text-[#059669]">Live</span>
-                </span>
-                <span className="hidden rounded-full border border-[#A5F3FC] bg-[#CFFAFE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#155E75] lg:inline">
-                  Broadcast AI
-                </span>
-              </div>
-              <p className="hidden text-[11px] text-[#71717A] sm:block">
-                Sub-second WebSocket Cricket Engine
-              </p>
-            </div>
+    <div className="match-app min-h-screen bg-[#f5f5fa] text-[#18181B] pb-24 md:pb-12">
+      {notice && (
+        <div role="status" className="alert-toast">
+          {notice}
+          <button type="button" onClick={dismissNotice} aria-label="Dismiss alert"><X size={18} /></button>
+        </div>
+      )}
+      <header className="match-mast">
+        <div className="mast-inner">
+          <button type="button" onClick={jumpToLiveDemo} className="wordmark" aria-label="Krikbuzz Live">
+            <img src="/brand/krikbuzz-logo.svg" alt="" width="40" height="40" />
+            <span>Krikbuzz<b>Live</b></span>
           </button>
-
-          <div className="flex items-center gap-2">
+          <div className="mast-actions">
             {/* Permanent Live Demo Match Pill */}
             <button
               type="button"
@@ -242,7 +184,7 @@ export function App() {
                   ? 'border-[#A7F3D0] bg-[#D1FAE5] text-[#047857]'
                   : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:border-[#D4D4D8] hover:text-[#111111]'
               }`}
-              title="Jump to always-live Demo match"
+              aria-label="Live Demo" title="Jump to always-live Demo match"
             >
               <Radio className="h-3.5 w-3.5 text-[#059669] animate-pulse" />
               <span>Live Demo</span>
@@ -253,7 +195,7 @@ export function App() {
               type="button"
               onClick={openInteractiveDemoControls}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-3.5 text-xs font-semibold text-[#92400E] hover:bg-[#FDE68A] transition"
-              title="Open Referee / Demo Ball Simulator"
+              aria-label="Demo Controls" title="Open Referee / Demo Ball Simulator"
             >
               {user?.role === 'admin' ? (
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -273,7 +215,7 @@ export function App() {
                   setMatchId(e.target.value);
                   setActiveTab('live');
                 }}
-                className="hidden md:block max-w-[190px] truncate rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#18181B] focus:border-[#18181B] focus:outline-none"
+                className="match-picker max-w-[190px] truncate rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#18181B] focus:border-[#18181B] focus:outline-none"
               >
                 {matches.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -313,7 +255,7 @@ export function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="mx-auto max-w-7xl space-y-5 px-4 pt-5">
+      <main className="match-body">
         {/* Cold-Start / Error Reconnect Strip */}
         {live.error && (
           <div
@@ -361,13 +303,13 @@ export function App() {
           />
         )}
 
-        {/* Zero-CLS Live Per-Ball Animated Stage */}
+        {/* Keep the delivery strip mounted across all event types. */}
         <BallEventStage latestBall={live.latestBall} />
 
-        {/* Desktop Pill Tab Bar */}
+        {/* Desktop navigation */}
         <nav
           aria-label="Match centre navigation"
-          className="hidden md:flex items-center gap-1.5 rounded-2xl border border-[#E4E4E7] bg-white p-1.5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
+          className="match-tabs hidden md:flex"
         >
           {tabs.map((t) => {
             const Icon = t.icon;
@@ -379,11 +321,6 @@ export function App() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.key)}
-                className={`flex flex-1 min-h-[42px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-[#18181B] text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)]'
-                    : 'text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]'
-                }`}
               >
                 <Icon className="h-4 w-4" />
                 <span>{t.label}</span>
@@ -431,7 +368,12 @@ export function App() {
               onOpenAuth={() => setAuthModalOpen(true)}
             />
           ) : (
-            <AskMatchPanel matchId={matchId} token={token} />
+            <AskMatchPanel
+              key={matchId + '-' + live.match?.cycle}
+              matchId={matchId}
+              matchTitle={matchTitle}
+              token={token}
+            />
           )}
         </section>
       </main>
@@ -439,7 +381,7 @@ export function App() {
       {/* Mobile Bottom Thumb Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-[#E4E4E7] bg-white/95 backdrop-blur-md md:hidden"
+        className="mobile-tabs fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-[#E4E4E7] bg-white/95 backdrop-blur-md md:hidden"
       >
         {tabs.map((t) => {
           const Icon = t.icon;
@@ -449,12 +391,13 @@ export function App() {
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
+              aria-pressed={active}
               className={`flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
                 active ? 'text-[#059669]' : 'text-[#71717A] hover:text-[#18181B]'
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span className="truncate">{t.label}</span>
+              <span className="truncate">{t.key === "real" ? "Cricket" : t.label}</span>
             </button>
           );
         })}

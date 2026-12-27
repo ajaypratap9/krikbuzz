@@ -11,11 +11,11 @@ import { getBallsSince, getMatchDetail } from '../matches/matches.service.js';
 import { sendWicketPushNotifications } from '../push/push.service.js';
 import {
   buildMatchFactSheet,
-  detectUnsupportedQuestion,
   extractNumbersFromText,
-  synthesizeDeterministicAnswer,
   verifyGroundedNumbers,
 } from './fact-sheet.js';
+import { answerCricketQuestion, type AskMatchResult } from './cricket-answer.js';
+export type { AskMatchResult } from './cricket-answer.js';
 import { callGroqChat } from './groq-client.js';
 
 const MAX_INFLIGHT_COMMENTARY = 4;
@@ -114,7 +114,7 @@ export async function generateBallCommentary(ball: BallEvent): Promise<string> {
 export async function processBallCommittedSideEffects(ball: BallEvent): Promise<void> {
   // 1. Trigger Web Push on wicket without waiting for LLM
   if (ball.isWicket) {
-    void sendWicketPushNotifications(ball).catch(() => undefined);
+    void sendWicketPushNotifications(ball).catch(() => console.warn('Unable to dispatch wicket alerts', ball.matchId, ball.seq));
   }
 
   // 2. Generate 1-line commentary asynchronously and broadcast delta
@@ -136,102 +136,29 @@ export async function processBallCommittedSideEffects(ball: BallEvent): Promise<
   }).catch(() => undefined);
 }
 
-export interface AskMatchResult {
-  answer: string;
-  grounded: boolean;
-  supported: boolean;
-  source: 'groq-verified' | 'deterministic-grounded' | 'guardrail-refusal' | 'redis-cache';
-  verifiedNumbers: string[];
-}
-
 export async function askTheMatch(matchId: string, question: string): Promise<AskMatchResult> {
   const detail = await getMatchDetail(matchId);
   const normQ = question.trim().toLowerCase().replace(/\s+/g, ' ');
   const qHash = createHash('sha1').update(normQ).digest('hex').slice(0, 16);
-  const cacheKey = `kb:ask:${matchId}:${detail.match.cycle}:${detail.match.lastSeq}:${qHash}`;
+  const cacheKey = `kb:ask:v2:${matchId}:${detail.match.cycle}:${detail.match.lastSeq}:${qHash}`;
 
   try {
     const cached = await redis.get(cacheKey);
     if (cached) {
       const parsed = JSON.parse(cached) as AskMatchResult;
-      return { ...parsed, source: 'redis-cache' };
+      return { ...parsed, cached: true };
     }
   } catch {
     // Proceed cleanly on Redis cache miss
   }
 
-  // Immediate check for explicit out-of-scope metrics (speed, weather, Hawk-Eye, external career, predictions)
-  const unsupported = detectUnsupportedQuestion(question);
-  if (unsupported.unsupported) {
-    const refusal: AskMatchResult = {
-      answer: `I cannot answer that from the stored match data because ${unsupported.reason}.`,
-      grounded: true,
-      supported: false,
-      source: 'guardrail-refusal',
-      verifiedNumbers: [],
-    };
-    await redis.set(cacheKey, JSON.stringify(refusal), 'EX', 300).catch(() => undefined);
-    return refusal;
-  }
-
   const recentBalls = await getBallsSince(matchId, Math.max(0, detail.match.lastSeq - 30));
-  const sheet = buildMatchFactSheet(detail.match, recentBalls);
-
-  // Strip allowedNumbers Set before sending JSON to LLM
-  const { allowedNumbers: _ignore, ...serializableFactSheet } = sheet;
-
-  const llmRaw = await callGroqChat({
-    model: env.GROQ_MODEL_SMART,
-    temperature: 0,
-    maxTokens: 240,
-    timeoutMs: 3500,
-    jsonMode: true,
-    systemPrompt:
-      'You are Krikbuzz AI Match Analyst. Answer the fan question using ONLY the provided MatchFactSheet JSON. ' +
-      'Respond strictly in JSON: {"answer": string, "supported": boolean, "citedNumbers": string[]}. ' +
-      'RULES: (1) NEVER invent, extrapolate, or guess any statistic, speed, venue weather, career record, or future winner. ' +
-      '(2) If the FactSheet lacks the requested info, set "supported": false and explain concisely what is unavailable. ' +
-      '(3) Keep "answer" concise (1-3 sentences) and cite exact figures from the JSON.',
-    userPrompt: `Question: ${question}\n\nMatchFactSheet:\n${JSON.stringify(serializableFactSheet)}`,
-  });
-
-  if (llmRaw) {
-    try {
-      const parsed = JSON.parse(llmRaw) as {
-        answer?: string;
-        supported?: boolean;
-        citedNumbers?: unknown;
-      };
-      const answerText = typeof parsed.answer === 'string' ? parsed.answer.trim() : '';
-      if (answerText) {
-        const check = verifyGroundedNumbers(answerText, sheet.allowedNumbers);
-        if (check.valid) {
-          const result: AskMatchResult = {
-            answer: answerText,
-            grounded: true,
-            supported: parsed.supported !== false,
-            source: parsed.supported === false ? 'guardrail-refusal' : 'groq-verified',
-            verifiedNumbers: check.cited,
-          };
-          await redis.set(cacheKey, JSON.stringify(result), 'EX', 300).catch(() => undefined);
-          return result;
-        }
-      }
-    } catch {
-      // Fall through to deterministic grounded synthesizer
-    }
+  const result = await answerCricketQuestion(detail.match, recentBalls, question);
+  // Never cache a temporary failure or a local fallback over a recovered provider.
+  if (result.supported && result.source.startsWith('groq-')) {
+    await redis.set(cacheKey, JSON.stringify(result), 'EX', 300).catch(() => undefined);
   }
-
-  const det = synthesizeDeterministicAnswer(question, sheet);
-  const fallbackResult: AskMatchResult = {
-    answer: det.answer,
-    grounded: true,
-    supported: det.supported,
-    source: det.supported ? 'deterministic-grounded' : 'guardrail-refusal',
-    verifiedNumbers: det.citedNumbers,
-  };
-  await redis.set(cacheKey, JSON.stringify(fallbackResult), 'EX', 300).catch(() => undefined);
-  return fallbackResult;
+  return result;
 }
 
 export async function generateInningsSummary(

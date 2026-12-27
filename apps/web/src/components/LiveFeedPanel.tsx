@@ -57,7 +57,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
               className="rounded-2xl border border-[#A7F3D0] bg-gradient-to-br from-[#ECFDF5] via-white to-[#FAFAFA] p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
             >
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#047857]">
-                <Sparkles className="h-4 w-4 text-[#059669]" />
+                <Sparkles className="h-4 w-4 text-[#6436df]" />
                 <span>Innings {sum.innings} AI Summary & 3 Key Highlights</span>
               </div>
               <p className="mt-2 text-sm font-semibold text-[#111111]">{sum.summary}</p>
@@ -67,7 +67,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
                     key={i}
                     className="rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-[#52525B]"
                   >
-                    <span className="font-bold text-[#059669] mr-1.5">#{i + 1}</span>
+                    <span className="font-bold text-[#6436df] mr-1.5">#{i + 1}</span>
                     {h}
                   </li>
                 ))}
@@ -78,13 +78,13 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
       )}
 
       {/* Broadcast SVG Analytics: Manhattan + Worm */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="match-charts grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Manhattan Over Bars */}
         <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-head flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#18181B]">
-              <BarChart3 className="h-4 w-4 text-[#059669]" />
-              Manhattan • Over Runs (Innings {scoreboard.currentInnings})
+              <BarChart3 className="h-4 w-4 text-[#6436df]" />
+              Runs per over · Innings {scoreboard.currentInnings}
             </h3>
             <span className="font-mono-num text-[11px] text-[#71717A]">
               {completedOvers.length} completed overs
@@ -96,6 +96,10 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
             </div>
           ) : (
             <svg viewBox="0 0 360 120" className="h-32 w-full" role="img" aria-label="Manhattan over runs chart">
+              {[6,12,18].map(runs => <g key={runs}>
+                <text x="14" y={101-runs/maxOverRuns*78} textAnchor="end" fill="#77758a" fontSize="8">{runs}</text>
+                <line x1="20" x2="352" y1={98-runs/maxOverRuns*78} y2={98-runs/maxOverRuns*78} stroke="#e7e5f0" strokeDasharray="3 3"/>
+              </g>)}
               <line x1="20" y1="98" x2="352" y2="98" stroke="#E4E4E7" strokeWidth="1.2" />
               {completedOvers.map((ov, idx) => {
                 const slotW = Math.min(26, 325 / Math.max(6, maxOversCount));
@@ -110,7 +114,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
                       width={Math.max(6, slotW - 4)}
                       height={h}
                       rx="3"
-                      fill={ov.runs >= 12 ? '#F97316' : '#059669'}
+                      fill={ov.runs >= 12 ? '#663bdf' : '#a995f5'}
                       opacity="0.9"
                     />
                     {ov.wickets > 0 && (
@@ -136,11 +140,11 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
         <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-head text-xs font-bold uppercase tracking-wider text-[#18181B]">
-              Worm Progression
+              Scoring progression
             </h3>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
-              <span className="flex items-center gap-1 text-[#059669]">
-                <span className="h-2 w-2 rounded-full bg-[#059669]" />
+              <span className="flex items-center gap-1 text-[#6436df]">
+                <span className="h-2 w-2 rounded-full bg-[#6436df]" />
                 {inn1?.battingTeam.shortName ?? 'INN 1'}
               </span>
               {inn2 && (
@@ -157,6 +161,11 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
             </div>
           ) : (
             <svg viewBox="0 0 360 120" className="h-32 w-full" role="img" aria-label="Worm cumulative runs chart">
+              {[.25,.5,.75,1].map(f => <g key={f}>
+                <text x="19" y={101-f*78} fill="#77758a" fontSize="8" textAnchor="end">{Math.round(maxWormRuns*f)}</text>
+                <line x1="24" x2="348" y1={98-f*78} y2={98-f*78} stroke="#e7e5f0" strokeDasharray="3 3"/>
+                <text x={24+f*320} y="112" textAnchor="middle" fontSize="8" fill="#77758a">{+(maxOversCount*f).toFixed(2)}</text>
+              </g>)}
               <line x1="24" y1="98" x2="348" y2="98" stroke="#E4E4E7" strokeWidth="1.2" />
               <line x1="24" y1="16" x2="24" y2="98" stroke="#E4E4E7" strokeWidth="1.2" />
               {(() => {
@@ -172,7 +181,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
                     .join(' ');
                 return (
                   <>
-                    <polyline fill="none" stroke="#059669" strokeWidth="2.5" points={toPts(worm1)} />
+                    <polyline fill="none" stroke="#6436df" strokeWidth="2.5" points={toPts(worm1)} />
                     {worm2.length > 0 && (
                       <polyline fill="none" stroke="#06B6D4" strokeWidth="2.5" points={toPts(worm2)} />
                     )}
@@ -189,7 +198,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
         <div className="mb-3 flex items-center justify-between border-b border-[#E4E4E7] pb-3">
           <h2 className="font-head text-sm font-bold text-[#111111]">Ball-by-Ball Commentary</h2>
           <span className="font-mono-num text-xs text-[#71717A]">
-            Showing latest {reverseBalls.length} deliveries
+            Last {reverseBalls.length} balls
           </span>
         </div>
 
@@ -198,7 +207,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
             Waiting for the opening delivery of this match cycle...
           </div>
         ) : (
-          <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 h-[min(520px,65dvh)] overflow-y-auto pr-1">
             {reverseBalls.map((ball) => (
               <article
                 key={`${ball.cycle}-${ball.seq}`}
@@ -218,7 +227,7 @@ export function LiveFeedPanel({ scoreboard, balls, inningsSummaries }: Props) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-[#18181B]">
-                      <span className="font-mono-num text-[#059669] mr-1.5">
+                      <span className="font-mono-num text-[#6436df] mr-1.5">
                         {ball.over - 1}.{ball.ballInOver}
                       </span>
                       {ball.bowlerName} to {ball.batsmanName}

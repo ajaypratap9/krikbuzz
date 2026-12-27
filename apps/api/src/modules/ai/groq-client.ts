@@ -5,10 +5,12 @@ interface CircuitState {
   openUntilMs: number;
 }
 
-const circuit: CircuitState = {
+const background: CircuitState = {
   consecutiveFailures: 0,
   openUntilMs: 0,
 };
+
+const interactive: CircuitState = { consecutiveFailures: 0, openUntilMs: 0 };
 
 const FAILURE_THRESHOLD = 3;
 const CIRCUIT_OPEN_MS = 30_000;
@@ -29,6 +31,7 @@ export interface GroqCallOptions {
   maxTokens?: number;
   timeoutMs?: number;
   jsonMode?: boolean;
+  interactive?: boolean;
 }
 
 export async function callGroqChat(opts: GroqCallOptions): Promise<string | null> {
@@ -36,6 +39,8 @@ export async function callGroqChat(opts: GroqCallOptions): Promise<string | null
     return null;
   }
 
+  // Commentary timeouts must not disable fan questions.
+  const circuit = opts.interactive ? interactive : background;
   if (Date.now() < circuit.openUntilMs) {
     return null;
   }
@@ -61,7 +66,8 @@ export async function callGroqChat(opts: GroqCallOptions): Promise<string | null
     });
 
     if (!response.ok) {
-      recordFailure();
+      recordFailure(circuit);
+      if (opts.interactive) console.warn('Groq Ask request failed', response.status);
       return null;
     }
 
@@ -70,19 +76,19 @@ export async function callGroqChat(opts: GroqCallOptions): Promise<string | null
     };
     const content = data.choices?.[0]?.message?.content?.trim() ?? null;
     if (!content) {
-      recordFailure();
+      recordFailure(circuit);
       return null;
     }
 
     circuit.consecutiveFailures = 0;
     return content;
   } catch {
-    recordFailure();
+    recordFailure(circuit);
     return null;
   }
 }
 
-function recordFailure(): void {
+function recordFailure(circuit: CircuitState): void {
   circuit.consecutiveFailures += 1;
   if (circuit.consecutiveFailures >= FAILURE_THRESHOLD) {
     circuit.openUntilMs = Date.now() + CIRCUIT_OPEN_MS;
@@ -90,6 +96,8 @@ function recordFailure(): void {
 }
 
 export function resetGroqCircuitForTest(): void {
-  circuit.consecutiveFailures = 0;
-  circuit.openUntilMs = 0;
+  for (const circuit of [background, interactive]) {
+    circuit.consecutiveFailures = 0;
+    circuit.openUntilMs = 0;
+  }
 }

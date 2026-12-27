@@ -23,11 +23,13 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
   const [sending, setSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState<{ status: number; msg: string } | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const follow = useRef(true);
+  const logRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length]);
+    const log = logRef.current;
+    if (log && follow.current) log.scrollTop = log.scrollHeight;
+  }, [messages]);
 
   useEffect(() => {
     if (cooldownSec <= 0) return;
@@ -81,7 +83,7 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
       </div>
 
       {/* Chat Stream */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#FAF9F6]/60 p-4">
+      <div ref={logRef} onScroll={({currentTarget: log}) => {follow.current = log.scrollHeight-log.scrollTop-log.clientHeight < 42;}} className="flex-1 space-y-2.5 overflow-y-auto bg-[#FAF9F6]/60 p-4">
         {messages.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-[#71717A]">
             No messages yet — kick off the stadium banter!
@@ -115,7 +117,6 @@ export function ChatPanel({ matchId, messages, user, token, onOpenAuth }: Props)
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
 
       {/* Moderation / Rate-Limit Feedback */}
