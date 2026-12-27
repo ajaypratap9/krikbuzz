@@ -31,45 +31,46 @@ const CURATED_FALLBACK_ROSTERS: {
     players: [
       { id: '3fba16f9-8882-5fba-9aad-b0c2c6fe1e85', name: 'B Sai Sudharsan', role: 'batter' },
       { id: '7267ff58-9ebd-525b-b466-d383e8b424d9', name: 'Shubman Gill', role: 'batter' },
-      { id: 'gt-3', name: 'JC Buttler', role: 'keeper' },
-      { id: 'gt-4', name: 'SE Rutherford', role: 'batter' },
-      { id: 'gt-5', name: 'M Shahrukh Khan', role: 'allrounder' },
-      { id: 'gt-6', name: 'R Tewatia', role: 'allrounder' },
-      { id: 'gt-7', name: 'Rashid Khan', role: 'bowler' },
-      { id: 'gt-8', name: 'R Sai Kishore', role: 'bowler' },
-      { id: 'gt-9', name: 'Mohammed Siraj', role: 'bowler' },
-      { id: 'gt-10', name: 'M Prasidh Krishna', role: 'bowler' },
-      { id: 'gt-11', name: 'K Rabada', role: 'bowler' },
+      { id: 'a25d8319-4636-52c2-89d4-7c1e881a6d02', name: 'JC Buttler', role: 'keeper' },
+      { id: '44fd867b-d92a-5d99-a766-e7b89952024c', name: 'N Sindhu', role: 'batter' },
+      { id: '61f81198-5d27-542f-ab94-88726ef6e596', name: 'Washington Sundar', role: 'allrounder' },
+      { id: 'c5f76425-23e4-52d4-9210-88cf5a6ea84e', name: 'R Tewatia', role: 'allrounder' },
+      { id: '124a2620-9f21-5122-be0c-b45844432ecc', name: 'JO Holder', role: 'allrounder' },
+      { id: '63b7e7e8-0ddd-516c-9bae-b6d9d5040a96', name: 'Rashid Khan', role: 'bowler' },
+      { id: '9841b2f1-c37f-5982-a9bb-27b9be41b1d7', name: 'Arshad Khan', role: 'bowler' },
+      { id: '65cdf69b-7bcc-51d7-991b-fc70d6b17d19', name: 'Mohammed Siraj', role: 'bowler' },
+      { id: '118560f4-a09a-5961-b1ab-b3c14f1ebd54', name: 'M Prasidh Krishna', role: 'bowler' },
     ],
     bowlingOrder: [
-      { id: 'gt-9', name: 'Mohammed Siraj', role: 'bowler' },
-      { id: 'gt-11', name: 'K Rabada', role: 'bowler' },
-      { id: 'gt-10', name: 'M Prasidh Krishna', role: 'bowler' },
-      { id: 'gt-7', name: 'Rashid Khan', role: 'bowler' },
-      { id: 'gt-8', name: 'R Sai Kishore', role: 'bowler' },
+      { id: '65cdf69b-7bcc-51d7-991b-fc70d6b17d19', name: 'Mohammed Siraj', role: 'bowler' },
+      { id: '18fcc22e-f0f4-5992-98f5-9b89eb239651', name: 'K Rabada', role: 'bowler' },
+      { id: '118560f4-a09a-5961-b1ab-b3c14f1ebd54', name: 'M Prasidh Krishna', role: 'bowler' },
+      { id: '63b7e7e8-0ddd-516c-9bae-b6d9d5040a96', name: 'Rashid Khan', role: 'bowler' },
+      { id: '124a2620-9f21-5122-be0c-b45844432ecc', name: 'JO Holder', role: 'allrounder' },
+      { id: '9841b2f1-c37f-5982-a9bb-27b9be41b1d7', name: 'Arshad Khan', role: 'bowler' },
     ],
   },
   away: {
     team: { id: 'rcb-ipl', name: 'Royal Challengers Bengaluru', shortName: 'RCB' },
     players: [
-      { id: 'rcb-1', name: 'PD Salt', role: 'keeper' },
-      { id: 'rcb-2', name: 'V Kohli', role: 'batter' },
-      { id: 'rcb-3', name: 'RM Patidar', role: 'batter' },
-      { id: 'rcb-4', name: 'LS Livingstone', role: 'allrounder' },
-      { id: 'rcb-5', name: 'JM Sharma', role: 'keeper' },
-      { id: 'rcb-6', name: 'TH David', role: 'batter' },
-      { id: 'rcb-7', name: 'KH Pandya', role: 'allrounder' },
+      { id: '6fa3913c-a8ce-5f66-b245-2044421c2d97', name: 'VR Iyer', role: 'batter' },
+      { id: '66b9695d-d7ae-598e-a479-c5dbcb76bc39', name: 'V Kohli', role: 'batter' },
+      { id: '0135c4cc-0c92-5362-975a-2c50cb286201', name: 'D Padikkal', role: 'batter' },
+      { id: 'd2345e47-77e4-5649-9c17-9fe376737bbe', name: 'RM Patidar', role: 'batter' },
+      { id: '9787896c-0247-5e54-bc8e-2bdef74dee52', name: 'KH Pandya', role: 'allrounder' },
+      { id: '7c9a7fe4-2b07-5b79-b8d2-b70e2bfdaab7', name: 'TH David', role: 'batter' },
+      { id: '236320c2-7038-525c-92e8-2a492268e4d5', name: 'JM Sharma', role: 'keeper' },
       { id: 'b71bfe7f-44ea-52ec-8374-f34c08198f26', name: 'B Kumar', role: 'bowler' },
       { id: '6f453e3b-07eb-5076-bb51-ef5e9d54e0ec', name: 'JA Duffy', role: 'bowler' },
       { id: '42908b75-5ba9-5c98-ac17-635c56643bdd', name: 'JR Hazlewood', role: 'bowler' },
-      { id: 'rcb-11', name: 'Yash Dayal', role: 'bowler' },
+      { id: 'ceb54020-762e-5a18-8e25-ecabcf0c0024', name: 'Rasikh Salam', role: 'bowler' },
     ],
     bowlingOrder: [
       { id: 'b71bfe7f-44ea-52ec-8374-f34c08198f26', name: 'B Kumar', role: 'bowler' },
       { id: '42908b75-5ba9-5c98-ac17-635c56643bdd', name: 'JR Hazlewood', role: 'bowler' },
       { id: '6f453e3b-07eb-5076-bb51-ef5e9d54e0ec', name: 'JA Duffy', role: 'bowler' },
-      { id: 'rcb-11', name: 'Yash Dayal', role: 'bowler' },
-      { id: 'rcb-7', name: 'KH Pandya', role: 'allrounder' },
+      { id: 'ceb54020-762e-5a18-8e25-ecabcf0c0024', name: 'Rasikh Salam', role: 'bowler' },
+      { id: '9787896c-0247-5e54-bc8e-2bdef74dee52', name: 'KH Pandya', role: 'allrounder' },
     ],
   },
 };
@@ -132,6 +133,42 @@ async function readThroughCache<T>(
   return { data: fallbackValue, cached: false, source: 'curated-fallback' };
 }
 
+const CURATED_REAL_MATCHES: RealCricketMatch[] = [
+  {
+    id: DEFAULT_REAL_IPL_MATCH_ID,
+    sport: 'cricket',
+    league: 'IPL',
+    home: { id: '9d51258d-a3e9-48c4-aade-d22ade66c301', name: 'Gujarat Titans', short_name: 'GT', logo_url: null },
+    away: { id: '1c976a90-c8c8-4ae8-b700-2946e8fff088', name: 'Royal Challengers Bengaluru', short_name: 'RCB', logo_url: null },
+    kickoff_utc: '2026-05-31T00:00:00.000Z',
+    status: 'finished',
+    score: { home: 155, away: 161 },
+    linescore: { home: [155], away: [161] },
+  },
+  {
+    id: '4ae721b8-63d8-4e55-9311-425d4571ca27',
+    sport: 'cricket',
+    league: 'T20I Cricket',
+    home: { id: '3505e843-a9c2-48f4-882a-6c4549868bcb', name: 'India', short_name: 'IND', logo_url: null },
+    away: { id: '36998bde-f272-48ee-a5e5-6a242ea4ed61', name: 'Sri Lanka', short_name: 'SL', logo_url: null },
+    kickoff_utc: '2026-12-27T13:30:00.000Z',
+    status: 'finished',
+    score: { home: 259, away: 242 },
+    linescore: { home: [259], away: [242] },
+  },
+  {
+    id: 'fef8558a-b5a2-4d22-908d-0672e253c9a6',
+    sport: 'cricket',
+    league: 'Test Cricket',
+    home: { id: '49fc21f4-95c3-439c-9332-94c41b4d132a', name: 'New Zealand', short_name: 'NZ', logo_url: null },
+    away: { id: '474d067f-041f-4b45-9749-ee63cbb2b909', name: 'Australia', short_name: 'AUS', logo_url: null },
+    kickoff_utc: '2026-12-26T11:30:00.000Z',
+    status: 'live',
+    score: { home: 109, away: 228 },
+    linescore: { home: [109], away: [228] },
+  },
+];
+
 export async function getRealCricketSeries(limit = 30): Promise<{
   series: RealCricketSeries[];
   source: string;
@@ -144,7 +181,11 @@ export async function getRealCricketSeries(limit = 30): Promise<{
       const r = await call(client, 'getCricketSeries', { limit: safeLimit });
       return (r.data ?? []) as RealCricketSeries[];
     },
-    [],
+    [
+      { id: '0742154d-8633-449b-a5c1-6d3abd23c62a', name: 'IPL', match_count: 1260, first_match: '2008-04-18T00:00:00.000Z', latest_match: '2026-05-31T14:00:00.000Z' },
+      { id: '60ab2443-e40d-4867-81a6-b68c215e26a5', name: 'T20I Cricket', match_count: 1631, first_match: '2010-06-04T00:00:00.000Z', latest_match: '2027-09-12T13:30:00.000Z' },
+      { id: 'f9c523c8-5456-4923-959c-7ef12c5716f0', name: 'Test Cricket', match_count: 993, first_match: '2001-12-19T00:00:00.000Z', latest_match: '2027-07-29T10:00:00.000Z' },
+    ],
   );
   return { series: res.data, source: res.source };
 }
@@ -153,6 +194,7 @@ export async function getRealCricketMatches(params: {
   status?: 'live' | 'finished' | 'scheduled';
   date?: string;
   series?: string;
+  league?: string;
   limit?: number;
 }): Promise<{
   live: RealCricketMatch[];
@@ -162,13 +204,34 @@ export async function getRealCricketMatches(params: {
   source: string;
 }> {
   const limit = Math.min(30, Math.max(1, params.limit ?? 12));
-  const cacheKey = `matches:${params.status ?? 'hub'}:${params.date ?? 'any'}:${params.series ?? 'all'}:${limit}`;
+  const cacheKey = `matches:${params.status ?? 'hub'}:${params.date ?? 'any'}:${params.series ?? 'all'}:${params.league ?? 'all'}:${limit}`;
   const ttl = params.status === 'live' || !params.status ? 90 : 600;
+
+  const fallbackByFilter = CURATED_REAL_MATCHES.filter((m) => {
+    if (params.status && m.status !== params.status) return false;
+    if (params.league && m.league?.toLowerCase() !== params.league.toLowerCase()) return false;
+    return true;
+  });
 
   const res = await readThroughCache(
     cacheKey,
     ttl,
     async (client) => {
+      if (params.status === 'live') {
+        const list = await call(client, 'getMatches', {
+          sport: 'cricket',
+          status: 'live',
+          limit,
+        });
+        const items = (list.data ?? []) as RealCricketMatch[];
+        return {
+          live: items,
+          recentFinished: [],
+          upcoming: [],
+          matches: items,
+        };
+      }
+
       if (params.status) {
         const list = await call(client, 'getStoredMatches', {
           sport: 'cricket',
@@ -178,20 +241,33 @@ export async function getRealCricketMatches(params: {
         });
         const items = (list.data ?? []) as RealCricketMatch[];
         return {
-          live: params.status === 'live' ? items : [],
+          live: [],
           recentFinished: params.status === 'finished' ? items : [],
           upcoming: params.status === 'scheduled' ? items : [],
           matches: items,
         };
       }
 
-      if (params.date || params.series) {
-        const list = await call(client, 'getCricketMatches', {
-          date: params.date,
-          series: params.series,
-          limit,
-        });
-        const items = (list.data ?? []) as RealCricketMatch[];
+      if (params.date || params.series || params.league) {
+        let items: RealCricketMatch[] = [];
+        if (params.date || params.series) {
+          const list = await call(client, 'getCricketMatches', {
+            date: params.date,
+            series: params.series,
+            limit,
+          });
+          items = (list.data ?? []) as RealCricketMatch[];
+        }
+        // Fallback to stored league query when /v1/cricket/matches?series=<uuid> returns empty (e.g. IPL)
+        if (items.length === 0 && params.league) {
+          const stored = await call(client, 'getStoredMatches', {
+            sport: 'cricket',
+            league: params.league,
+            sort: 'desc',
+            limit,
+          });
+          items = (stored.data ?? []) as RealCricketMatch[];
+        }
         return {
           live: items.filter((m) => m.status === 'live'),
           recentFinished: items.filter((m) => m.status === 'finished'),
@@ -219,7 +295,12 @@ export async function getRealCricketMatches(params: {
         matches: [...live, ...recentFinished, ...upcoming],
       };
     },
-    { live: [], recentFinished: [], upcoming: [], matches: [] },
+    {
+      live: fallbackByFilter.filter((m) => m.status === 'live'),
+      recentFinished: fallbackByFilter.filter((m) => m.status === 'finished'),
+      upcoming: fallbackByFilter.filter((m) => m.status === 'scheduled'),
+      matches: fallbackByFilter,
+    },
   );
 
   return { ...res.data, source: res.source };
@@ -271,7 +352,13 @@ export async function getRealCricketMatchDetail(matchId: string): Promise<{
 
       return { match, state, scorecard, h2h, weather };
     },
-    { match: null, state: null, scorecard: { available: false, innings: [] }, h2h: [], weather: null },
+    {
+      match: CURATED_REAL_MATCHES.find((m) => m.id === matchId) ?? null,
+      state: null,
+      scorecard: { available: false, innings: [] },
+      h2h: [],
+      weather: null,
+    },
   );
 
   return { ...res.data, source: res.source };

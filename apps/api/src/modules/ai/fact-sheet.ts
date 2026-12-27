@@ -412,6 +412,40 @@ export function synthesizeDeterministicAnswer(
     return { answer: ans, supported: true, citedNumbers: extractNumbersFromText(ans) };
   }
 
+  // Specific over lookup (e.g. "how many runs in over 2")
+  const overMatch = q.match(/\bover\s*(\d{1,2})\b/);
+  if (overMatch) {
+    const reqOver = Number(overMatch[1]);
+    const matchingOvers = sheet.innings.flatMap((i) =>
+      i.overSummaries
+        .filter((o) => o.overNumber === reqOver)
+        .map((o) => `Innings ${i.inningsNumber} Over ${o.overNumber} (${o.bowlerName}): ${o.runs} runs, ${o.wickets} wkt (${o.balls.join(', ')})`),
+    );
+    if (matchingOvers.length > 0) {
+      const ans = matchingOvers.join('; ') + '.';
+      return { answer: ans, supported: true, citedNumbers: extractNumbersFromText(ans) };
+    }
+    return {
+      answer: `Over ${reqOver} has not completed yet in the current match cycle.`,
+      supported: true,
+      citedNumbers: [String(reqOver)],
+    };
+  }
+
+  // Current batters at the crease / on strike
+  if (/\b(on\s*strike|batting\s*now|at\s*the\s*crease|current\s*bat)\b/.test(q)) {
+    const activeInn = sheet.innings[sheet.currentInnings - 1];
+    const notOutBatters = activeInn?.batters.filter((b) => !b.isOut) ?? [];
+    if (notOutBatters.length > 0) {
+      const line = notOutBatters
+        .slice(-2)
+        .map((b) => `${b.name} ${b.runs}* (${b.balls})`)
+        .join(' and ');
+      const ans = `Currently batting for ${activeInn!.battingShort}: ${line}.`;
+      return { answer: ans, supported: true, citedNumbers: extractNumbersFromText(ans) };
+    }
+  }
+
   // Fall of wickets
   if (/\b(wickets?|fow|dismiss(?:ed|als?)?|out)\b/.test(q)) {
     const fows = sheet.innings.flatMap((i) =>
@@ -427,7 +461,7 @@ export function synthesizeDeterministicAnswer(
   // Last ball / recent balls
   if (/\b(last\s*ball|recent|previous\s*ball)\b/.test(q) && sheet.recentBalls.length > 0) {
     const last = sheet.recentBalls[sheet.recentBalls.length - 1]!;
-    const ans = `Last delivery (Seq #${last.seq}, Over ${last.over}.${last.ballInOver}): ${last.bowlerName} to ${last.batsmanName}, outcome ${last.label} (${last.runs} run${last.runs === 1 ? '' : 's'}).`;
+    const ans = `Last delivery (Seq #${last.seq}, Over ${last.over - 1}.${last.ballInOver}): ${last.bowlerName} to ${last.batsmanName}, outcome ${last.label} (${last.runs} run${last.runs === 1 ? '' : 's'}).`;
     return { answer: ans, supported: true, citedNumbers: extractNumbersFromText(ans) };
   }
 

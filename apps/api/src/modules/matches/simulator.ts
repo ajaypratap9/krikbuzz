@@ -146,6 +146,19 @@ export class DemoSimulatorLoop {
       }
     };
 
+    // Emit an immediate kick-off ball if demo has zero balls yet so first visitors never see 0/0
+    setTimeout(async () => {
+      if (!this.running) return;
+      try {
+        const detail = await getMatchDetail('demo');
+        if (detail.match.lastSeq === 0) {
+          await tick();
+        }
+      } catch {
+        // Regular interval will pick up cleanly
+      }
+    }, 650).unref();
+
     this.timer = setInterval(() => void tick(), SIM_INTERVAL_MS);
     this.timer.unref();
   }
