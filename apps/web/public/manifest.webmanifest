@@ -4,8 +4,8 @@
   "description": "Real-time AI-powered cricket match centre with ball-by-ball replay, over predictions, fan chat, and real cricket stats.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0F17",
-  "theme_color": "#0B0F17",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FFFFFF",
   "orientation": "portrait-primary",
   "icons": [
     {

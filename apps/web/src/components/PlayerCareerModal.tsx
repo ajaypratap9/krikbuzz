@@ -54,27 +54,29 @@ export function PlayerCareerModal({ playerId, playerName, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={`Player profile for ${playerName}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="animate-panel-enter w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-[#0F172A] p-5 shadow-2xl max-h-[85vh] overflow-y-auto"
+        className="animate-panel-enter w-full max-w-2xl rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1)] max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] pb-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#059669]">
               <Award className="h-4 w-4" />
               <span>BigBallsData Player Career Profile</span>
-              {source && <span className="text-slate-500">• {source}</span>}
+              {source && <span className="text-[#A1A1AA]">• {source}</span>}
             </div>
-            <h2 className="mt-1 text-xl font-bold text-white">{profile?.name || playerName}</h2>
+            <h2 className="font-head mt-1 text-xl font-bold text-[#111111]">
+              {profile?.name || playerName}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close player modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-full p-1.5 text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#111111]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -88,7 +90,7 @@ export function PlayerCareerModal({ playerId, playerName, onClose }: Props) {
         )}
 
         {!loading && error && (
-          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
+          <div className="mt-4 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 text-sm text-[#52525B]">
             {error}
           </div>
         )}
@@ -96,13 +98,13 @@ export function PlayerCareerModal({ playerId, playerName, onClose }: Props) {
         {!loading && profile && (
           <div className="mt-4 space-y-5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-lg bg-slate-800 px-3 py-1 font-semibold text-slate-200">
-                Matches: <span className="font-mono-num text-white">{profile.career.matches}</span>
+              <span className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1 font-semibold text-[#18181B]">
+                Matches: <span className="font-mono-num">{profile.career.matches}</span>
               </span>
               {profile.career.formats.map((f) => (
                 <span
                   key={f}
-                  className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-300"
+                  className="rounded-full border border-[#A7F3D0] bg-[#D1FAE5] px-2.5 py-1 font-semibold text-[#047857]"
                 >
                   {f}
                 </span>
@@ -114,27 +116,36 @@ export function PlayerCareerModal({ playerId, playerName, onClose }: Props) {
                 { label: 'Career Runs', val: bat.runs ?? '—' },
                 { label: 'Batting Avg', val: bat.average ?? '—' },
                 { label: 'Strike Rate', val: bat.strike_rate ?? '—' },
-                { label: 'High Score', val: bat.highest_score ? `${bat.highest_score}${bat.highest_score_not_out ? '*' : ''}` : '—' },
+                {
+                  label: 'High Score',
+                  val: bat.highest_score
+                    ? `${bat.highest_score}${bat.highest_score_not_out ? '*' : ''}`
+                    : '—',
+                },
                 { label: '50s / 100s', val: `${bat.fifties ?? 0} / ${bat.hundreds ?? 0}` },
                 { label: '4s / 6s', val: `${bat.fours ?? 0} / ${bat.sixes ?? 0}` },
                 { label: 'Wickets', val: bowl.wickets ?? 0 },
                 { label: 'Economy', val: bowl.economy ?? '—' },
               ].map((stat) => (
-                <div key={stat.label} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                  <span className="text-[11px] uppercase tracking-wider text-slate-400">{stat.label}</span>
-                  <div className="font-mono-num mt-1 text-lg font-bold text-white">{String(stat.val)}</div>
+                <div key={stat.label} className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                    {stat.label}
+                  </span>
+                  <div className="font-mono-num mt-1 text-lg font-bold text-[#111111]">
+                    {String(stat.val)}
+                  </div>
                 </div>
               ))}
             </div>
 
             {profile.by_format.length > 0 && (
               <div>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#71717A]">
                   Format Breakdown
                 </h3>
-                <div className="overflow-x-auto rounded-xl border border-slate-800">
+                <div className="overflow-x-auto rounded-xl border border-[#E4E4E7]">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-900/90 text-slate-400">
+                    <thead className="bg-[#FAFAFA] text-[#71717A] border-b border-[#E4E4E7]">
                       <tr>
                         <th className="px-3 py-2">Format</th>
                         <th className="px-3 py-2">Inns</th>
@@ -145,21 +156,27 @@ export function PlayerCareerModal({ playerId, playerName, onClose }: Props) {
                         <th className="px-3 py-2">Wkts</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80 font-mono-num">
+                    <tbody className="divide-y divide-[#E4E4E7] font-mono-num">
                       {profile.by_format.map((row) => {
                         const b = row.batting as Record<string, number | string | boolean | null>;
                         const bw = row.bowling as Record<string, number | string | null>;
                         return (
-                          <tr key={row.format} className="hover:bg-slate-900/40">
-                            <td className="px-3 py-2 font-sans font-semibold text-emerald-300">{row.format}</td>
-                            <td className="px-3 py-2">{String(b.innings ?? 0)}</td>
-                            <td className="px-3 py-2 font-bold text-white">{String(b.runs ?? 0)}</td>
-                            <td className="px-3 py-2">{String(b.average ?? '—')}</td>
-                            <td className="px-3 py-2">{String(b.strike_rate ?? '—')}</td>
-                            <td className="px-3 py-2">
-                              {b.highest_score ? `${b.highest_score}${b.highest_score_not_out ? '*' : ''}` : '—'}
+                          <tr key={row.format} className="hover:bg-[#FAFAFA]">
+                            <td className="px-3 py-2 font-sans font-bold text-[#059669]">
+                              {row.format}
                             </td>
-                            <td className="px-3 py-2">{String(bw.wickets ?? 0)}</td>
+                            <td className="px-3 py-2 text-[#52525B]">{String(b.innings ?? 0)}</td>
+                            <td className="px-3 py-2 font-bold text-[#111111]">
+                              {String(b.runs ?? 0)}
+                            </td>
+                            <td className="px-3 py-2 text-[#52525B]">{String(b.average ?? '—')}</td>
+                            <td className="px-3 py-2 text-[#52525B]">{String(b.strike_rate ?? '—')}</td>
+                            <td className="px-3 py-2 text-[#52525B]">
+                              {b.highest_score
+                                ? `${b.highest_score}${b.highest_score_not_out ? '*' : ''}`
+                                : '—'}
+                            </td>
+                            <td className="px-3 py-2 text-[#52525B]">{String(bw.wickets ?? 0)}</td>
                           </tr>
                         );
                       })}
